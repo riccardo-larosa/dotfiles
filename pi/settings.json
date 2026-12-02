@@ -1,5 +1,5 @@
 {
-  "lastChangelogVersion": "1.2.0",
+  "lastChangelogVersion": "1.7.0",
   "packages": [
     "npm:@plannotator/pi-extension",
     "https://github.com/davebcn87/pi-autoresearch",
@@ -16,5 +16,8 @@
     "anthropic/claude-opus-5-5",
     "anthropic/claude-sonnet-5-5"
   ],
-  "defaultThinkingLevel": "xhigh"
+  "defaultThinkingLevel": "xhigh",
+  "extensionChangelogVersions": {
+    "{\"source\":\"https://github.com/davebcn87/pi-autoresearch\",\"scope\":\"user\"}": "2.2.0"
+  }
 }
