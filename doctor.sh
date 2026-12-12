@@ -67,24 +67,27 @@ for t in git zsh jq rg gh; do
   have "$t" && ok "$t" || warn "$t not on PATH"
 done
 
-# --- herdr (terminal workspace manager for agents; replaces tmux) -------------
-section "herdr"
-if have herdr; then
-  ok "herdr on PATH ($(herdr --version 2>/dev/null | head -1))"
-  if hout="$(herdr config check 2>&1)"; then
-    ok "config.toml valid"
-  else
-    fail "herdr config check failed: $hout"
+# --- Tools with a setup script ------------------------------------------------
+# setup/<tool>.sh check prints one line per result, starting with ok, warn or fail.
+# herdr (terminal workspace manager for agents, replaces tmux) is the first one.
+for script in "$DOTFILES"/setup/*.sh; do
+  [ -f "$script" ] || continue
+  section "$(basename "$script" .sh)"
+  if [ ! -x "$script" ]; then
+    fail "${script#"$DOTFILES"/} is not executable"
+    continue
   fi
-  [ -f "$HOME/.pi/agent/extensions/herdr-agent-state.ts" ] && ok "pi integration installed" \
-    || warn "pi integration missing (run: herdr integration install pi)"
-  if [ -d "$HOME/.claude" ]; then
-    [ -f "$HOME/.claude/hooks/herdr-agent-state.sh" ] && ok "claude integration installed" \
-      || warn "claude integration missing (run: herdr integration install claude)"
-  fi
-else
-  warn "herdr not on PATH (install: curl -fsSL https://herdr.dev/install.sh | sh, or brew install herdr)"
-fi
+  while IFS= read -r line; do
+    level="${line%% *}"
+    msg="${line#* }"
+    case "$level" in
+      ok)   ok "$msg" ;;
+      warn) warn "$msg" ;;
+      fail) fail "$msg" ;;
+      *)    warn "${script#"$DOTFILES"/}: unexpected output: $line" ;;
+    esac
+  done < <("$script" check 2>&1)
+done
 
 # --- pi (primary agent) ------------------------------------------------------
 # Never call `pi list` here: it installs missing packages as a side effect.
@@ -157,7 +160,9 @@ section "Config"
 for f in .zshrc .zprofile; do
   zsh -n "$DOTFILES/home/$f" 2>/dev/null && ok "zsh syntax: $f" || fail "zsh syntax error in home/$f"
 done
-bash -n "$DOTFILES/install.sh" && ok "bash syntax: install.sh" || fail "syntax error in install.sh"
+for f in install.sh setup/*.sh; do
+  bash -n "$DOTFILES/$f" && ok "bash syntax: $f" || fail "syntax error in $f"
+done
 # Machine-specific paths make tracked settings non-portable. herdr regenerates its
 # hook entry in home/.claude/settings.json and may re-add an absolute path on update.
 for f in home/.claude/settings.json home/.pi/agent/settings.json; do

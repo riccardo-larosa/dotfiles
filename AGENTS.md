@@ -15,7 +15,8 @@ dotfiles/
 │   ├── .pi/agent/                           # PRIMARY agent: settings.json + extensions/*.ts (per file)
 │   ├── .claude/                             # SECONDARY: Claude Code config (settings.json, CLAUDE.md, statusline)
 │   └── .agents/                             # instructions.md (every agent), .skill-lock.json (third-party skills, restored not vendored), skills/ (our own)
-├── packages/         # What to install: Brewfile (Homebrew)
+├── packages/         # What to install: Brewfile (Homebrew), herdr-plugins (herdr plugins)
+├── setup/            # Scripts that install and check a tool: herdr.sh (restore, check); doctor.sh runs each check
 ├── docs/superpowers/ # Design docs and plans
 ├── NOTICES.md        # Provenance + license text for third-party files (pi extension, home/.agents/skills)
 ├── doctor.sh         # Read-only health check (links, prereqs, config, repo hygiene)
@@ -39,7 +40,9 @@ dotfiles/
 | Superpowers | One plugin per agent, never the lock: Claude `enabledPlugins`, pi package in `home/.pi/agent/settings.json`, Codex `/plugins` (not `codex plugin add`, which Codex ignores) |
 | Global agent instructions (writing rules: unslop + STE100) | `home/.agents/instructions.md` only. pi and Codex load it as their global AGENTS.md; `home/.claude/CLAUDE.md` imports it |
 | herdr config | `home/.config/herdr/config.toml` (herdr writes it through the symlink; validate with `herdr config check`) |
-| herdr/agent integrations | `herdr integration install pi\|claude` (generated files, never tracked) |
+| Add a herdr plugin | `herdr plugin install owner/repo`, then add `owner/repo[/subdir]` to `packages/herdr-plugins` (`doctor.sh` warns on drift) |
+| Restore herdr plugins and agent integrations | `setup/herdr.sh restore` (integrations are generated files, never tracked) |
+| herdr plugin config | `home/.config/herdr/plugins/config/<plugin_id>/<file>`, only for files that exist. auto-title reads `home/.config/herdr-auto-title/config.env` instead |
 | pi settings (packages, models, theme) | `home/.pi/agent/settings.json` (edit here; pi also writes it through the symlink, so commit its diffs) |
 | pi local extension | `home/.pi/agent/extensions/<name>.ts`, then add provenance to `NOTICES.md` if not original |
 | Restore pi packages on a new machine | `pi update --extensions` (reads `home/.pi/agent/settings.json`) |
@@ -51,7 +54,7 @@ dotfiles/
 ## CONVENTIONS
 
 - Home-dir files are symlinks to this repo. Edit the repo copy, not a copy in `$HOME`.
-- Config and installation stay apart. `home/` holds config, and its path equals the live path under `$HOME`. `packages/` lists what to install. A tool that keeps its install list inside its own file (pi `settings.json`, `.skill-lock.json`) keeps that file in `home/`, where the tool writes it.
+- Config and installation stay apart. `home/` holds config, and its path equals the live path under `$HOME`. `packages/` lists what to install. `setup/` holds the scripts that install it. A tool that keeps its install list inside its own file (pi `settings.json`, `.skill-lock.json`) keeps that file in `home/`, where the tool writes it.
 - `install.sh` must stay idempotent and back up anything it replaces to `~/.dotfiles_backup/`.
 - Use `$HOME`, not hardcoded `/Users/<name>` paths.
 - nvm is lazy-loaded for fast startup. Don't replace it with an eager `source nvm.sh`.
@@ -68,6 +71,8 @@ dotfiles/
 - Re-adding tmux config. herdr replaced tmux; the old config is in git history (tag `v0.4-pi-first`).
 - Tracking herdr runtime state (`herdr*.sock`, `*.log`, `session.json`, `session-snapshots/`, `release-notes.json`). Only `home/.config/herdr/config.toml` is tracked.
 - Linking a whole directory of `home/` (for example `~/.pi/agent/extensions` or `~/.config/herdr`). Tools write generated files into the same directories, so links are per file. Only our own skill directories are linked as directories.
+- Tracking installed herdr plugins (`plugins/github-installations/`, `plugins.json`). List the source in `packages/herdr-plugins` instead.
+- Linking a herdr plugin config file that does not exist yet. radar overwrites a link whose target is missing.
 - Calling `pi list` from scripts or checks. It installs missing packages as a side effect; inspect the package directories on disk instead.
 - Adding a skill to `home/.agents/skills/` or an extension to `home/.pi/agent/extensions/` without recording its source and license in `NOTICES.md`.
 - Vendoring third-party skills into this repo (public; most are MIT and need their notice). Restore them via `.skill-lock.json`; restore installs latest upstream, not a pinned version.

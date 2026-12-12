@@ -17,7 +17,7 @@ On a fresh machine, do things in this order:
 1. Install Homebrew, then `brew bundle --file=packages/Brewfile`.
 2. Install the rest of the [prerequisites](#prerequisites) (oh-my-zsh, plugins, uv, nvm, herdr, pi).
 3. `./install.sh`, then open a new shell.
-4. Restore pi's packages: `pi update --extensions`. Then `herdr integration install pi` (and `claude` if you use it). See [pi](#pi) and [herdr](#herdr).
+4. Restore pi's packages: `pi update --extensions`. Then restore herdr's plugins and agent integrations: `setup/herdr.sh restore`. See [pi](#pi) and [herdr](#herdr).
 5. Restore agent skills with `skills-update`. If `doctor.sh` says Codex doesn't load superpowers, run `/plugins` in `codex` and install it (see [Agent skills](#agent-skills-agents)).
 6. `./doctor.sh` to confirm everything is wired up.
 
@@ -28,7 +28,7 @@ On a fresh machine, do things in this order:
 ./install.sh --check   # just the symlinks
 ```
 
-`doctor.sh` checks that every link points into the repo (and flags files that replaced a link, which is how a tool rewriting a linked config file shows up), looks for dangling skill links, confirms the things `.zshrc` sources unguarded exist, checks herdr (on PATH, `herdr config check`, agent integrations) and pi's packages on disk, runs `brew bundle check`, validates the JSON and shell syntax, and scans tracked files for secrets and credential or local-only files. It prints failures (`✗`, exit 1) and warnings (`!`, exit 0). It writes nothing, apart from Homebrew's own cache.
+`doctor.sh` checks that every link points into the repo (and flags files that replaced a link, which is how a tool rewriting a linked config file shows up), looks for dangling skill links, confirms the things `.zshrc` sources unguarded exist, runs each `setup/<tool>.sh check` (today only herdr: on PATH, `herdr config check`, agent integrations, plugins against `packages/herdr-plugins`, and the plugins behind your keybindings), checks pi's packages on disk, runs `brew bundle check`, validates the JSON and shell syntax, and scans tracked files for secrets and credential or local-only files. It prints failures (`✗`, exit 1) and warnings (`!`, exit 0). It writes nothing, apart from Homebrew's own cache.
 
 It checks every file under `home/`, so a new file is checked as soon as you add it.
 
@@ -51,7 +51,8 @@ It checks every file under `home/`, so a new file is checked as soon as you add 
 | Path | Purpose |
 |------|---------|
 | `home/` | Config. Each file links to the same path under `$HOME` (see below) |
-| `packages/Brewfile` | Homebrew packages (`brew bundle`) |
+| `packages/` | What to install: `Brewfile` (Homebrew, `brew bundle`) and `herdr-plugins` (herdr plugins) |
+| `setup/` | Scripts that install and check a tool. `setup/herdr.sh` has `restore` and `check` |
 | `docs/superpowers/` | Design docs and plans for changes to this repo |
 | `NOTICES.md` | Provenance and license notices for third-party files |
 | `AGENTS.md` / `CLAUDE.md` | Repo map and conventions for AI assistants (`CLAUDE.md` imports `AGENTS.md`) |
@@ -67,7 +68,7 @@ Links are per file because herdr, pi and Claude Code write generated files into 
 
 Two groups are not a plain mirror. `install.sh` links the shared instructions file to two more places, and it links our own skills as directories.
 
-Config and installation stay apart. `home/` holds config. `packages/` lists what to install. A tool that keeps its install list inside its own file keeps that file in `home/`, where the tool writes it.
+Config and installation stay apart. `home/` holds config. `packages/` lists what to install. `setup/` holds the scripts that install it. A tool that keeps its install list inside its own file keeps that file in `home/`, where the tool writes it.
 
 | Path in `home/` | Purpose |
 |------|---------|
@@ -85,11 +86,32 @@ Config and installation stay apart. `home/` holds config. `packages/` lists what
 
 [herdr](https://herdr.dev) is the terminal workspace manager for the agents (workspaces, tabs, panes, agent state). It replaces tmux.
 
-`install.sh` links `home/.config/herdr/config.toml` into `~/.config/herdr/`. herdr writes that file itself (`herdr config reset-keys` edits it), and it writes through the symlink, so commit any diffs. Validate it with `herdr config check`; `doctor.sh` does this for you.
+herdr keeps config and installation apart, and so does this repo.
 
-Not tracked: everything else in `~/.config/herdr/` is runtime state (sockets, logs, `session.json`, `session-snapshots/`, `release-notes.json`).
+| What | Live path | In this repo |
+|------|-----------|--------------|
+| Core config | `~/.config/herdr/config.toml` | `home/.config/herdr/config.toml` |
+| Plugin config | `~/.config/herdr/plugins/config/<plugin_id>/` | `home/.config/herdr/plugins/config/<plugin_id>/<file>` |
+| Plugin list | none | `packages/herdr-plugins` |
+| Installed plugins | `plugins/github-installations/`, `plugins.json`, `plugins/.locks/` | not tracked (checkouts, built binaries, absolute paths) |
+| Runtime state | sockets, logs, `session.json`, `session-snapshots/`, `release-notes.json` | not tracked |
+| Agent integrations | `~/.pi/agent/extensions/herdr-agent-state.ts`, `~/.claude/hooks/herdr-agent-state.sh` | not tracked (herdr generates and overwrites them) |
 
-The integrations that report agent state are generated, not tracked. Run `herdr integration install pi` and `herdr integration install claude`. They write `~/.pi/agent/extensions/herdr-agent-state.ts` and `~/.claude/hooks/herdr-agent-state.sh`, and herdr overwrites both on update.
+**Config.** herdr writes `config.toml` itself (`herdr config reset-keys` edits it). It writes through the symlink, so commit any diffs. Validate it with `herdr config check`; `doctor.sh` does this for you. A plugin keybinding is a `[[keys.command]]` block with `type = "plugin_action"` and `command = "<plugin_id>.<action>"`.
+
+**Plugins.** `packages/herdr-plugins` lists them, one `owner/repo[/subdir] [ref]` per line. With no ref, restore installs the latest version. This matches skills and pi packages, so a restore is not a pin. Add a ref to pin one plugin.
+
+```bash
+setup/herdr.sh restore   # install listed plugins; install the pi and Claude integrations if missing
+setup/herdr.sh check     # what doctor.sh runs
+```
+
+`restore` skips plugins that are already installed, so you can re-run it. Each plugin's build scripts run on your machine, and restore passes `--yes`. Review the list before you restore. After you install a plugin by hand, add it to the list. `doctor.sh` warns when a plugin is installed but not listed, listed but not installed, or bound to a key but not installed.
+
+**Plugin config.** When a plugin has a config file, put it in `home/.config/herdr/plugins/config/<plugin_id>/` and run `./install.sh`. Today no plugin has one, so the folder does not exist yet. Link only files that exist: radar overwrites a link whose target is missing. Links are per file, so state that a plugin keeps in the same directory stays out of the repo. Two plugins need care:
+
+- auto-title ignores its plugin config directory. It reads `~/.config/herdr-auto-title/config.env`, which mirrors as `home/.config/herdr-auto-title/config.env`.
+- radar's `configure` action writes managed blocks into `config.toml`: `[ui.sidebar.*]` and `[theme.custom]`. It skips a block when that table already exists. auto-title recommends its own `[ui.sidebar.spaces]` table. The two clash. Radar has not run `configure` here yet. Decide which plugin owns the sidebar before you run it.
 
 **tmux was dropped.** Its config is in git history (tag `v0.4-pi-first` and earlier). The tmux binary is still installed; remove it with `brew uninstall tmux`. The old config remapped the prefix to `C-a`; that has not been carried over to herdr.
 
@@ -115,7 +137,7 @@ On a new machine run `pi update --extensions`. I tested this against a directory
 
 `pi list` also installs any missing declared package as a side effect, so use it for inspection only when you're fine with that. `doctor.sh` checks the package directories on disk instead.
 
-**herdr extension.** `herdr integration install pi` generates `extensions/herdr-agent-state.ts`. It is not tracked.
+**herdr extension.** `setup/herdr.sh restore` runs `herdr integration install pi`, which generates `extensions/herdr-agent-state.ts`. It is not tracked.
 
 **settings.json is a live file.** pi writes it when you change models or add or remove packages, and it writes through the symlink (I tested this: the link survives). Those changes show up as diffs in this repo, so commit them. pi re-orders `packages` when it re-adds one.
 

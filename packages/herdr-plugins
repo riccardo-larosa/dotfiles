@@ -1,0 +1,9 @@
+# herdr plugins to install on a new machine.
+# One per line: owner/repo[/subdir] [ref]. No ref installs the latest version.
+# Add a ref (commit, tag or branch) to pin a plugin.
+# Restore with: setup/herdr.sh restore. Drift is reported by: ./doctor.sh
+alexarthurs/herdr-sidebar/plugins/herdr-sidebar
+kryptamine/herdr-auto-title
+hhdebb/herdr-radar
+persiyanov/herdr-reviewr
+speardragon/herdr-plugin-manager
