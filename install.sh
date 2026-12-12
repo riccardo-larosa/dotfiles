@@ -6,6 +6,8 @@
 #   ./install.sh           create/refresh symlinks
 #   ./install.sh --check   read-only: verify every link, change nothing (exit 1 if any are bad)
 #
+# Layout: home/<path> is linked to ~/<path>, one link per file. To link a new file,
+# add it under home/. Install lists live in packages/, install logic in setup/.
 
 DOTFILES="$(cd "$(dirname "$0")" && pwd)"
 BACKUP_DIR="$HOME/.dotfiles_backup/$(date +%Y%m%d_%H%M%S)"
@@ -23,7 +25,7 @@ link() {
   local src="$1"
   local dest="$2"
   local name
-  name="$(basename "$dest")"
+  name="~/${dest#"$HOME"/}"
 
   if [ "$CHECK" -eq 1 ]; then
     # Read-only: never create, move, or relink anything here.
@@ -52,13 +54,13 @@ link() {
   if [ -e "$dest" ] && [ "$(readlink "$dest")" != "$src" ]; then
     mkdir -p "$BACKUP_DIR"
     mv "$dest" "$BACKUP_DIR/"
-    echo "  backed up $(basename "$dest") → $BACKUP_DIR/"
+    echo "  backed up $name → $BACKUP_DIR/"
   fi
 
   # -n: treat an existing symlink-to-dir as a file, so re-runs replace it
   # instead of creating a link inside the target directory.
   ln -sfn "$src" "$dest"
-  echo "  ✓ $(basename "$dest")"
+  echo "  ✓ $name"
 }
 
 if [ "$CHECK" -eq 1 ]; then
@@ -68,66 +70,40 @@ else
 fi
 echo ""
 
-# Shared
-echo "Shared:"
-link "$DOTFILES/.aliases"    "$HOME/.aliases"
-link "$DOTFILES/.functions"  "$HOME/.functions"
+# Everything under home/ mirrors $HOME. Links are per file, never per directory:
+# herdr, pi and Claude Code write generated files into the same directories
+# (herdr sockets and logs, pi auth.json and sessions, herdr-agent-state.ts,
+# Claude history). Those files must stay out of the repo. Tools that write a
+# tracked file (herdr config.toml, pi and Claude settings.json, .skill-lock.json)
+# write through its link, so commit those diffs.
+# Two groups are not a plain mirror and have their own blocks below.
+echo "Dotfiles (home/ -> ~):"
+while IFS= read -r -d '' src; do
+  rel="${src#"$DOTFILES"/home/}"
+  case "$rel" in
+    .agents/skills/*|.DS_Store|*/.DS_Store) continue ;;
+  esac
+  link "$src" "$HOME/$rel"
+done < <(find "$DOTFILES/home" -type f -print0 | sort -z)
 
-# Zsh
+# Shared agent instructions. The loop above links ~/.agents/instructions.md.
+# pi and Codex read a global AGENTS.md from their own directories, so they get
+# the same file. Claude Code imports it from home/.claude/CLAUDE.md.
 echo ""
-echo "Zsh:"
-link "$DOTFILES/zsh/.zshrc"     "$HOME/.zshrc"
-link "$DOTFILES/zsh/.zprofile"  "$HOME/.zprofile"
-link "$DOTFILES/zsh/.p10k.zsh"  "$HOME/.p10k.zsh"
+echo "Agent instructions (extra destinations):"
+link "$DOTFILES/home/.agents/instructions.md" "$HOME/.pi/agent/AGENTS.md"
+link "$DOTFILES/home/.agents/instructions.md" "$HOME/.codex/AGENTS.md"
 
-# herdr (terminal workspace manager for agents; replaces tmux). Only config.toml is tracked.
-# The rest of ~/.config/herdr is runtime state (sockets, logs, session.json, snapshots).
-# herdr writes config.toml through the symlink (e.g. `herdr config reset-keys`).
+# Our own skills. Third-party skills are restored from the lock file, not
+# vendored (see README). pi and Codex read ~/.agents/skills. Claude Code needs a
+# link per skill in ~/.claude/skills. These are directory links.
 echo ""
-echo "herdr:"
-link "$DOTFILES/herdr/config.toml" "$HOME/.config/herdr/config.toml"
-
-# pi (primary agent). Per-file links for extensions: ~/.pi/agent/extensions also holds
-# herdr-agent-state.ts, which herdr generates and overwrites, so it must stay untracked.
-# Never track auth.json, trust.json, models-store.json, sessions/, npm/ or git/.
-# Packages in settings.json are restored by pi itself (see README).
-echo ""
-echo "pi:"
-link "$DOTFILES/pi/settings.json" "$HOME/.pi/agent/settings.json"
-for ext in "$DOTFILES"/pi/extensions/*.ts; do
-  [ -e "$ext" ] || continue
-  link "$ext" "$HOME/.pi/agent/extensions/$(basename "$ext")"
-done
-
-# Claude Code (secondary; only config we author; runtime state, plugins, and
-# herdr-managed hooks are intentionally not tracked)
-echo ""
-echo "Claude Code:"
-link "$DOTFILES/claude/settings.json"           "$HOME/.claude/settings.json"
-link "$DOTFILES/claude/CLAUDE.md"               "$HOME/.claude/CLAUDE.md"
-link "$DOTFILES/claude/statusline-command.sh"   "$HOME/.claude/statusline-command.sh"
-link "$DOTFILES/claude/usage-aggregator.py"     "$HOME/.claude/usage-aggregator.py"
-
-# Shared agent instructions: one file for every agent. pi and Codex load it as
-# their global AGENTS.md. claude/CLAUDE.md imports ~/.agents/instructions.md.
-echo ""
-echo "Agent instructions:"
-link "$DOTFILES/agents/instructions.md" "$HOME/.agents/instructions.md"
-link "$DOTFILES/agents/instructions.md" "$HOME/.pi/agent/AGENTS.md"
-link "$DOTFILES/agents/instructions.md" "$HOME/.codex/AGENTS.md"
-
-# Agent skills (~/.agents/skills, read by pi and Codex; Claude Code needs a link
-# per skill in ~/.claude/skills). Third-party skills are restored from the lock
-# file, not vendored (see README). Our own skills in agents/skills/ are linked
-# into both places.
-echo ""
-echo "Agent skills:"
-link "$DOTFILES/agents/.skill-lock.json" "$HOME/.agents/.skill-lock.json"
-for skill in "$DOTFILES"/agents/skills/*/; do
+echo "Agent skills (own skills):"
+for skill in "$DOTFILES"/home/.agents/skills/*/; do
   [ -d "$skill" ] || continue
   name="$(basename "$skill")"
-  link "$DOTFILES/agents/skills/$name" "$HOME/.agents/skills/$name"
-  link "$DOTFILES/agents/skills/$name" "$HOME/.claude/skills/$name"
+  link "$DOTFILES/home/.agents/skills/$name" "$HOME/.agents/skills/$name"
+  link "$DOTFILES/home/.agents/skills/$name" "$HOME/.claude/skills/$name"
 done
 
 echo ""

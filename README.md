@@ -10,11 +10,11 @@ cd ~/Projects/github/dotfiles
 ./install.sh
 ```
 
-The install script symlinks everything to `$HOME` and backs up any existing files to `~/.dotfiles_backup/`.
+The install script symlinks each file under `home/` to the same path under `$HOME`. It backs up any existing files to `~/.dotfiles_backup/`.
 
 On a fresh machine, do things in this order:
 
-1. Install Homebrew, then `brew bundle --file=Brewfile`.
+1. Install Homebrew, then `brew bundle --file=packages/Brewfile`.
 2. Install the rest of the [prerequisites](#prerequisites) (oh-my-zsh, plugins, uv, nvm, herdr, pi).
 3. `./install.sh`, then open a new shell.
 4. Restore pi's packages: `pi update --extensions`. Then `herdr integration install pi` (and `claude` if you use it). See [pi](#pi) and [herdr](#herdr).
@@ -30,11 +30,11 @@ On a fresh machine, do things in this order:
 
 `doctor.sh` checks that every link points into the repo (and flags files that replaced a link, which is how a tool rewriting a linked config file shows up), looks for dangling skill links, confirms the things `.zshrc` sources unguarded exist, checks herdr (on PATH, `herdr config check`, agent integrations) and pi's packages on disk, runs `brew bundle check`, validates the JSON and shell syntax, and scans tracked files for secrets and credential or local-only files. It prints failures (`✗`, exit 1) and warnings (`!`, exit 0). It writes nothing, apart from Homebrew's own cache.
 
-It reads the link list from `install.sh`, so a new `link` line is checked automatically.
+It checks every file under `home/`, so a new file is checked as soon as you add it.
 
 ## Prerequisites
 
-- [Homebrew](https://brew.sh/), then install packages with `brew bundle --file=Brewfile`
+- [Homebrew](https://brew.sh/), then install packages with `brew bundle --file=packages/Brewfile`
 - [Oh My Zsh](https://ohmyz.sh/) — `sh -c "$(curl -fsSL https://raw.github.com/ohmyzsh/ohmyzsh/master/tools/install.sh)"`
 - [Powerlevel10k](https://github.com/romkatv/powerlevel10k#oh-my-zsh)
 - [MesloLGS Nerd Font](https://github.com/romkatv/powerlevel10k#meslo-nerd-font-patched-for-powerlevel10k)
@@ -44,33 +44,48 @@ It reads the link list from `install.sh`, so a new `link` line is checked automa
 - [nvm](https://github.com/nvm-sh/nvm#installing-and-updating) (Node)
 - [herdr](https://herdr.dev) — `curl -fsSL https://herdr.dev/install.sh | sh` (or `brew install herdr`). This machine uses the installer, which puts the binary in `~/.local/bin` and self-updates with `herdr update`. Use one method only: `~/.local/bin` comes before Homebrew on PATH, so the installer copy would shadow a brew one
 - pi — `npm i -g @earendil-works/pi-coding-agent` (needs Node; installs under the active nvm version)
-- `jq` (used by `claude/statusline-command.sh`, `doctor.sh` and skill restore). macOS 15+ ships one; on older macOS run `brew install jq`
+- `jq` (used by `home/.claude/statusline-command.sh`, `doctor.sh` and skill restore). macOS 15+ ships one; on older macOS run `brew install jq`
 
 ## What's included
 
-| File | Purpose |
+| Path | Purpose |
 |------|---------|
-| `zsh/.zshrc` | Main shell config — oh-my-zsh, p10k, lazy nvm, uv |
-| `zsh/.zprofile` | PATH additions loaded at login |
-| `zsh/.p10k.zsh` | Powerlevel10k theme config |
-| `.aliases` | Shared aliases (navigation, git, ls, etc.) |
-| `.functions` | Shell functions (`cdf` — cd to Finder window, `skills-update` — install or update agent skills) |
-| `herdr/` | herdr config, symlinked into `~/.config/herdr` (see [herdr](#herdr)) |
-| `pi/` | pi settings and local extensions, symlinked into `~/.pi/agent` (see [pi](#pi)) |
-| `agents/` | Shared agent instructions (`instructions.md`), the skills manifest `.skill-lock.json`, and our own skills in `skills/` (see below) |
-| `claude/` | Claude Code config, symlinked into `~/.claude` (secondary, see below) |
+| `home/` | Config. Each file links to the same path under `$HOME` (see below) |
+| `packages/Brewfile` | Homebrew packages (`brew bundle`) |
+| `docs/superpowers/` | Design docs and plans for changes to this repo |
 | `NOTICES.md` | Provenance and license notices for third-party files |
-| `Brewfile` | Homebrew packages (`brew bundle`) |
 | `AGENTS.md` / `CLAUDE.md` | Repo map and conventions for AI assistants (`CLAUDE.md` imports `AGENTS.md`) |
 | `.gitignore` | Keeps `.DS_Store`, `.claude/settings.local.json`, secrets out of git |
-| `install.sh` | Symlinks dotfiles to $HOME (`--check` verifies without changing anything) |
+| `install.sh` | Symlinks `home/` into `$HOME` (`--check` verifies without changing anything) |
 | `doctor.sh` | Read-only health check: links, prerequisites, config, repo hygiene |
+
+### The `home/` mirror
+
+`home/<path>` links to `~/<path>`, one link per file. To link a new file, add it under `home/` at its live path and run `./install.sh`. You do not edit `install.sh`.
+
+Links are per file because herdr, pi and Claude Code write generated files into the same directories. Those files stay out of the repo. A tool that rewrites a tracked file (herdr `config.toml`, pi and Claude `settings.json`, `.skill-lock.json`) writes through the link, so commit those diffs.
+
+Two groups are not a plain mirror. `install.sh` links the shared instructions file to two more places, and it links our own skills as directories.
+
+Config and installation stay apart. `home/` holds config. `packages/` lists what to install. A tool that keeps its install list inside its own file keeps that file in `home/`, where the tool writes it.
+
+| Path in `home/` | Purpose |
+|------|---------|
+| `.zshrc` | Main shell config: oh-my-zsh, p10k, lazy nvm, uv |
+| `.zprofile` | PATH additions loaded at login |
+| `.p10k.zsh` | Powerlevel10k theme config |
+| `.aliases` | Shared aliases (navigation, git, ls, etc.) |
+| `.functions` | Shell functions (`cdf` cd to Finder window, `skills-update` install or update agent skills) |
+| `.config/herdr/` | herdr config (see [herdr](#herdr)) |
+| `.pi/agent/` | pi settings and local extensions (see [pi](#pi)) |
+| `.agents/` | Shared agent instructions (`instructions.md`), the skills manifest `.skill-lock.json`, and our own skills in `skills/` (see below) |
+| `.claude/` | Claude Code config (secondary, see below) |
 
 ## herdr
 
 [herdr](https://herdr.dev) is the terminal workspace manager for the agents (workspaces, tabs, panes, agent state). It replaces tmux.
 
-`install.sh` links `herdr/config.toml` into `~/.config/herdr/`. herdr writes that file itself (`herdr config reset-keys` edits it), and it writes through the symlink, so commit any diffs. Validate it with `herdr config check`; `doctor.sh` does this for you.
+`install.sh` links `home/.config/herdr/config.toml` into `~/.config/herdr/`. herdr writes that file itself (`herdr config reset-keys` edits it), and it writes through the symlink, so commit any diffs. Validate it with `herdr config check`; `doctor.sh` does this for you.
 
 Not tracked: everything else in `~/.config/herdr/` is runtime state (sockets, logs, `session.json`, `session-snapshots/`, `release-notes.json`).
 
@@ -80,17 +95,17 @@ The integrations that report agent state are generated, not tracked. Run `herdr 
 
 ## pi
 
-`install.sh` links these into `~/.pi/agent/`:
+`install.sh` links these into `~/.pi/agent/`. Paths are relative to `home/.pi/agent/`:
 
-| Repo file | What it is |
+| File | What it is |
 |-----------|------------|
-| `pi/settings.json` | Packages, default and enabled models, theme, shell |
-| `pi/extensions/context-status.ts` | Context-window bar on its own footer line |
-| `pi/extensions/statusline-pi.ts` | Custom footer: dir, branch, context, tok/s, cost, tool count, idle time, model. Adapted from luongnv89/pi-extensions, see [`NOTICES.md`](NOTICES.md) |
+| `settings.json` | Packages, default and enabled models, theme, shell |
+| `extensions/context-status.ts` | Context-window bar on its own footer line |
+| `extensions/statusline-pi.ts` | Custom footer: dir, branch, context, tok/s, cost, tool count, idle time, model. Adapted from luongnv89/pi-extensions, see [`NOTICES.md`](NOTICES.md) |
 
 Extensions are linked one file at a time because `~/.pi/agent/extensions/` also holds `herdr-agent-state.ts`, which herdr generates and overwrites.
 
-**Packages.** `pi/settings.json` declares them, and pi installs them itself:
+**Packages.** `settings.json` declares them, and pi installs them itself:
 
 - `npm:@plannotator/pi-extension`
 - `https://github.com/davebcn87/pi-autoresearch`
@@ -113,17 +128,17 @@ On a new machine run `pi update --extensions`. I tested this against a directory
 
 pi also reads skills from `~/.agents/skills`; see below.
 
-## Agent instructions (`agents/instructions.md`)
+## Agent instructions (`home/.agents/instructions.md`)
 
-`agents/instructions.md` holds the instructions that every agent follows. It applies the unslop skill and the ASD-STE100 Simplified Technical English rules to all prose.
+`home/.agents/instructions.md` holds the instructions that every agent follows. It applies the unslop skill and the ASD-STE100 Simplified Technical English rules to all prose.
 
 | Agent | How it loads the file |
 |---|---|
-| pi | `install.sh` links it to `~/.pi/agent/AGENTS.md` |
-| Codex | `install.sh` links it to `~/.codex/AGENTS.md` |
-| Claude Code | `claude/CLAUDE.md` imports `@~/.agents/instructions.md`, which `install.sh` links to the same file |
+| pi | `install.sh` links it to `~/.pi/agent/AGENTS.md` (an extra destination) |
+| Codex | `install.sh` links it to `~/.codex/AGENTS.md` (an extra destination) |
+| Claude Code | `home/.claude/CLAUDE.md` imports `@~/.agents/instructions.md`, which `install.sh` links to the same file |
 
-Edit only `agents/instructions.md`. To add another agent, add one `link` line in `install.sh` for that agent's global instructions path.
+Edit only `home/.agents/instructions.md`. To add another agent, add one `link` line in `install.sh` for that agent's global instructions path.
 
 The STE100 rules come from the `ste100-writing-style` skill on your claude.ai account. Claude Code still loads that skill, so Claude sees the rules twice. Both copies say the same thing.
 
@@ -133,8 +148,8 @@ Every skill lives in one place, `~/.agents/skills`. pi and Codex read it directl
 
 | Skills | Source | How they get into `~/.agents/skills` |
 |---|---|---|
-| Third-party (mattpocock/skills, herdrdev/herdr, cursor/plugins, anthropics/skills, ...) | `agents/.skill-lock.json` records each source repo. Contents are not vendored | `skills-update` |
-| Our own | `agents/skills/` in this repo. Provenance is in [`NOTICES.md`](NOTICES.md) | `install.sh` links each one into `~/.agents/skills` and `~/.claude/skills` |
+| Third-party (mattpocock/skills, herdrdev/herdr, cursor/plugins, anthropics/skills, ...) | `home/.agents/.skill-lock.json` records each source repo. Contents are not vendored | `skills-update` |
+| Our own | `home/.agents/skills/` in this repo. Provenance is in [`NOTICES.md`](NOTICES.md) | `install.sh` links each one into `~/.agents/skills` and `~/.claude/skills` |
 
 Restore or update third-party skills with `skills-update` from `.functions`:
 
@@ -153,23 +168,23 @@ It runs `npx -y skills add <source> -g -a codex claude-code -s <name> -y` for ea
 
 **Superpowers is not in the lock.** It ships a plugin for each agent, and each plugin adds a startup hook that loads `using-superpowers` into every session. The pi package also tells the model which pi tools replace Claude's `Skill`, `Task` and `TodoWrite`. Install it per agent:
 
-- Claude Code: `superpowers@superpowers-marketplace` in `enabledPlugins` (`claude/settings.json`).
-- pi: `git:github.com/obra/superpowers` in `pi/settings.json`. `pi update --extensions` restores it.
+- Claude Code: `superpowers@superpowers-marketplace` in `enabledPlugins` (`home/.claude/settings.json`).
+- pi: `git:github.com/obra/superpowers` in `home/.pi/agent/settings.json`. `pi update --extensions` restores it.
 - Codex: run `/plugins` inside `codex` and install Superpowers. That installs it on your ChatGPT account. `codex plugin add superpowers@openai-curated` looks equivalent but doesn't work. Codex loads catalog plugins from the account (`remote_plugin` feature) and ignores the local install. The catalog copy I saw was 5.1.0 (upstream is 6.4.2) and had no startup hook.
 
 Each agent updates its own copy. `doctor.sh` checks all three and warns if superpowers skills show up in the lock, where they would load twice.
 
-**The shared instructions apply unslop.** unslop comes from [cursor/plugins](https://github.com/cursor/plugins/tree/main/pstack/skills/unslop) and sets `disable-model-invocation: true`, so pi and Claude Code don't load it on their own. `agents/instructions.md` tells pi and Codex to read it. `claude/CLAUDE.md` imports it with `@~/.agents/skills/unslop/SKILL.md`. Both point at the installed copy, so `skills-update unslop` is the only upkeep.
+**The shared instructions apply unslop.** unslop comes from [cursor/plugins](https://github.com/cursor/plugins/tree/main/pstack/skills/unslop) and sets `disable-model-invocation: true`, so pi and Claude Code don't load it on their own. `home/.agents/instructions.md` tells pi and Codex to read it. `home/.claude/CLAUDE.md` imports it with `@~/.agents/skills/unslop/SKILL.md`. Both point at the installed copy, so `skills-update unslop` is the only upkeep.
 
 ## Claude Code (also configured)
 
-Secondary to pi. `install.sh` links `claude/settings.json`, `CLAUDE.md` (imports the [shared instructions](#agent-instructions-agentsinstructionsmd)), `statusline-command.sh` and `usage-aggregator.py` into `~/.claude`. Skills come from `~/.agents/skills` (see [Agent skills](#agent-skills-agents)).
+Secondary to pi. `install.sh` links `settings.json`, `CLAUDE.md` (imports the [shared instructions](#agent-instructions-homeagentsinstructionsmd)), `statusline-command.sh` and `usage-aggregator.py` from `home/.claude/` into `~/.claude`. Skills come from `~/.agents/skills` (see [Agent skills](#agent-skills-agents)).
 
 Not tracked: history, sessions, telemetry, caches, installed plugins (re-installed from `enabledPlugins` in `settings.json`), `hooks/herdr-agent-state.sh` (herdr overwrites it; reinstall with `herdr integration install claude`), and `skills/synced/`. Claude Code keeps your claude.ai account skills there and rewrites the folder on sync, so they stay Claude-only.
 
-`claude/settings.json` has no machine-specific paths. The herdr hook and the statusline command use `$HOME` (both run through a shell).
+`home/.claude/settings.json` has no machine-specific paths. The herdr hook and the statusline command use `$HOME` (both run through a shell).
 
-`env.PATH` is Homebrew plus system directories only. Claude passes `env` values through literally, so `$HOME` and `~` do not work there and it cannot name nvm or `~/.local/bin`. Claude's subprocesses therefore get Homebrew's `node@24` (declared in the `Brewfile`), not the nvm default.
+`env.PATH` is Homebrew plus system directories only. Claude passes `env` values through literally, so `$HOME` and `~` do not work there and it cannot name nvm or `~/.local/bin`. Claude's subprocesses therefore get Homebrew's `node@24` (declared in `packages/Brewfile`), not the nvm default.
 
 `doctor.sh` warns if a `/Users/` path creeps back in. herdr regenerates its hook entry and may re-add an absolute path when its integration is reinstalled.
 

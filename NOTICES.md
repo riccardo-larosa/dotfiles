@@ -1,8 +1,8 @@
 # Third-party notices
 
-Provenance for tracked files that are not original work: `pi/extensions/` and `agents/skills/`.
+Provenance for tracked files that are not original work: `home/.pi/agent/extensions/` and `home/.agents/skills/`.
 
-## pi/extensions/statusline-pi.ts
+## home/.pi/agent/extensions/statusline-pi.ts
 
 Adapted from the `statusline-pi` extension in
 [luongnv89/pi-extensions](https://github.com/luongnv89/pi-extensions), which is
@@ -33,12 +33,12 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## pi/extensions/context-status.ts
+## home/.pi/agent/extensions/context-status.ts
 
 No upstream counterpart was found (checked luongnv89/pi-extensions). Treated as
 original. If it was adapted from something, record the source here.
 
-## agents/skills/defining-product-vision
+## home/.agents/skills/defining-product-vision
 
 Derived from the `defining-product-vision` skill in
 [RefoundAI/lenny-skills](https://github.com/RefoundAI/lenny-skills) (86 product
@@ -77,7 +77,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## agents/skills/eng-org-design
+## home/.agents/skills/eng-org-design
 
 Adapted and modified by the repo owner from content found on GitHub. The
 original source and its license are not known, and searches did not find it.

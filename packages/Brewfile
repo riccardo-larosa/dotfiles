@@ -1,10 +1,10 @@
-# Install everything with: brew bundle --file=Brewfile
+# Install everything with: brew bundle --file=packages/Brewfile
 # Regenerate a full list from this machine with: brew bundle dump --file=- --force
 
 tap "steipete/tap"
 
 # --- Shell ---
-brew "powerlevel10k"   # prompt theme (sourced via oh-my-zsh, see zsh/.zshrc)
+brew "powerlevel10k"   # prompt theme (sourced via oh-my-zsh, see home/.zshrc)
 
 # --- Dev tools ---
 brew "gh"

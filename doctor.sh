@@ -55,10 +55,10 @@ have cursor && ok "cursor (EDITOR)" || warn "cursor not on PATH but EDITOR=curso
 # --- Packages ----------------------------------------------------------------
 section "Packages"
 if have brew; then
-  if HOMEBREW_NO_AUTO_UPDATE=1 brew bundle check --file="$DOTFILES/Brewfile" >/dev/null 2>&1; then
+  if HOMEBREW_NO_AUTO_UPDATE=1 brew bundle check --file="$DOTFILES/packages/Brewfile" >/dev/null 2>&1; then
     ok "Brewfile satisfied"
   else
-    warn "Brewfile not satisfied (missing or outdated). See: brew bundle check --verbose --file=Brewfile"
+    warn "Brewfile not satisfied (missing or outdated). See: brew bundle check --verbose --file=packages/Brewfile"
   fi
 else
   fail "brew not installed"
@@ -120,7 +120,7 @@ done
 if [ -z "$unlinked" ]; then
   ok "every skill in ~/.agents/skills is linked into ~/.claude/skills"
 else
-  warn "not visible to Claude Code:$unlinked (run: skills-update <name>, or ./install.sh for agents/skills/)"
+  warn "not visible to Claude Code:$unlinked (run: skills-update <name>, or ./install.sh for home/.agents/skills/)"
 fi
 extra=$(find "$HOME/.pi/agent/skills" -mindepth 1 -maxdepth 1 2>/dev/null | wc -l | tr -d ' ')
 if [ "$extra" -eq 0 ]; then
@@ -138,7 +138,7 @@ if have jq; then
   fi
   jq -e '.enabledPlugins["superpowers@superpowers-marketplace"] == true' "$HOME/.claude/settings.json" >/dev/null 2>&1 \
     && ok "superpowers: Claude Code plugin enabled" \
-    || warn "superpowers: Claude Code plugin not enabled (claude/settings.json enabledPlugins)"
+    || warn "superpowers: Claude Code plugin not enabled (home/.claude/settings.json enabledPlugins)"
   jq -e '.packages | map(if type=="string" then . else .source end) | index("git:github.com/obra/superpowers")' "$PI_SETTINGS" >/dev/null 2>&1 \
     && ok "superpowers: pi package declared" \
     || warn "superpowers: pi package not declared (run: pi install git:github.com/obra/superpowers)"
@@ -155,19 +155,19 @@ fi
 # --- Config sanity -----------------------------------------------------------
 section "Config"
 for f in .zshrc .zprofile; do
-  zsh -n "$DOTFILES/zsh/$f" 2>/dev/null && ok "zsh syntax: $f" || fail "zsh syntax error in zsh/$f"
+  zsh -n "$DOTFILES/home/$f" 2>/dev/null && ok "zsh syntax: $f" || fail "zsh syntax error in home/$f"
 done
 bash -n "$DOTFILES/install.sh" && ok "bash syntax: install.sh" || fail "syntax error in install.sh"
 # Machine-specific paths make tracked settings non-portable. herdr regenerates its
-# hook entry in claude/settings.json and may re-add an absolute path on update.
-for f in claude/settings.json pi/settings.json; do
+# hook entry in home/.claude/settings.json and may re-add an absolute path on update.
+for f in home/.claude/settings.json home/.pi/agent/settings.json; do
   if grep -q '/Users/' "$DOTFILES/$f"; then
     warn "hardcoded /Users/ path in $f (not portable). Claude expands \$HOME in hook/statusLine commands but not in env.PATH"
   else
     ok "no hardcoded home paths: $f"
   fi
 done
-for f in claude/statusline-command.sh claude/usage-aggregator.py; do
+for f in home/.claude/statusline-command.sh home/.claude/usage-aggregator.py; do
   [ -x "$DOTFILES/$f" ] && ok "executable: $f" || fail "$f is not executable"
 done
 if have jq; then
@@ -202,7 +202,7 @@ else
   ok "no local-only files tracked"
 fi
 if [ -n "$(git status --porcelain)" ]; then
-  warn "uncommitted changes (installers like Codex append to zsh/ files; review them)"
+  warn "uncommitted changes (installers like Codex append to the shell files in home/; review them)"
 else
   ok "working tree clean"
 fi
