@@ -102,11 +102,20 @@ herdr keeps config and installation apart, and so does this repo.
 **Plugins.** `packages/herdr-plugins` lists them, one `owner/repo[/subdir] [ref]` per line. With no ref, restore installs the latest version. This matches skills and pi packages, so a restore is not a pin. Add a ref to pin one plugin.
 
 ```bash
-setup/herdr.sh restore   # install listed plugins; install the pi and Claude integrations if missing
+setup/herdr.sh restore   # install listed plugins and missing integrations; reload a running server
 setup/herdr.sh check     # what doctor.sh runs
 ```
 
 `restore` skips plugins that are already installed, so you can re-run it. Each plugin's build scripts run on your machine, and restore passes `--yes`. Review the list before you restore. After you install a plugin by hand, add it to the list. `doctor.sh` warns when a plugin is installed but not listed, listed but not installed, or bound to a key but not installed.
+
+What `restore` does besides the plugins:
+
+- **pi integration.** It runs `herdr integration install pi` when `~/.pi/agent/extensions` exists. `./install.sh` creates that directory, so run it first. Without the directory, `restore` prints a hint and goes on.
+- **Claude integration.** `~/.claude/settings.json` is tracked and already has the hook entry, written with `$HOME`. `herdr integration install claude` does not recognise that form. It adds a second entry with an absolute path, so Claude runs the hook twice. When the entry exists, `restore` generates herdr's hook script in a scratch `HOME` and copies only that file. When the entry is missing, it runs the normal install.
+- **Server reload.** If a server is running, `restore` runs `herdr server reload-config`, so the new keybindings work. With no server, the next start reads `config.toml`.
+- **Plugin services.** A running server does not start a plugin's background service when you install it. After a restore, run `herdr plugin action invoke herdr.auto-title.restart`. radar's daemon starts when the first agent is detected, or run `herdr plugin action invoke hhdebb.herdr-radar.state-start`.
+
+**Tested.** On 2026-12-12 I ran `restore` from an empty herdr config in an isolated `HOME` on this Mac. All five plugins installed, and their build steps produced working binaries. The commits matched the ones in use. Your real files were not touched. I did not test it on Linux or on another Mac. radar writes its glyph map only into a Ghostty config that already exists, and `~/.config/ghostty/config` is not tracked here. On a new machine, create that file before the restore, or add the map by hand.
 
 **Plugin config.** When a plugin has a config file, put it in `home/.config/herdr/plugins/config/<plugin_id>/` and run `./install.sh`. Two plugins have one today: radar (`home/.config/herdr/plugins/config/hhdebb.herdr-radar/config.toml`) and auto-title (below). Link only files that exist: radar overwrites a link whose target is missing. Links are per file, so state that a plugin keeps in the same directory stays out of the repo. Two plugins need care:
 

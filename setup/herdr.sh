@@ -3,7 +3,8 @@
 # herdr: restore plugins and agent integrations, and report drift.
 #
 #   setup/herdr.sh restore   install the plugins in packages/herdr-plugins and any
-#                            missing agent integrations (safe to re-run)
+#                            missing agent integrations, then reload config.toml
+#                            in a running server (safe to re-run)
 #   setup/herdr.sh check     read-only. Prints one line per result, each starting
 #                            with ok, warn or fail. doctor.sh formats them.
 #
@@ -58,6 +59,41 @@ bound_plugin_ids() {
   ' "$CONFIG_FILE" | sort -u
 }
 
+# Install only the Claude hook script. `herdr integration install claude` also edits
+# ~/.claude/settings.json. Ours is tracked and already has the hook entry, written with
+# $HOME. herdr does not recognise that form, so it adds a second entry with an absolute
+# path: Claude then runs the hook twice, and the tracked file gets a /Users/ path.
+# herdr's own script is portable, so generate it in a scratch HOME and copy that one file.
+install_claude_hook_script() {
+  local tmp rc=1
+  tmp="$(mktemp -d)" || return 1
+  mkdir -p "$tmp/.claude"
+  if HOME="$tmp" herdr integration install claude </dev/null >/dev/null 2>&1 \
+    && [ -f "$tmp/.claude/hooks/herdr-agent-state.sh" ]; then
+    mkdir -p "$(dirname "$CLAUDE_HOOK")"
+    cp "$tmp/.claude/hooks/herdr-agent-state.sh" "$CLAUDE_HOOK" && chmod +x "$CLAUDE_HOOK" && rc=0
+  fi
+  rm -rf "$tmp"
+  return $rc
+}
+
+# A running server reads config.toml at start and on reload. restore may have
+# installed the plugins that config.toml binds keys to, so reload once at the end.
+# With no server running there is nothing to reload: the next start reads it.
+reload_server() {
+  echo "herdr server:"
+  if ! herdr status server 2>/dev/null | grep -q '^status: running'; then
+    echo "  - no server running; config.toml loads at the next start"
+    return 0
+  fi
+  if herdr server reload-config </dev/null >/dev/null 2>&1; then
+    echo "  ✓ config.toml reloaded"
+  else
+    echo "  ✗ reload-config failed" >&2
+    return 1
+  fi
+}
+
 restore() {
   if ! have herdr; then
     echo "herdr is not on PATH. Install it first (see README, Prerequisites)." >&2
@@ -93,16 +129,24 @@ restore() {
   echo "herdr agent integrations:"
   if [ -f "$PI_HOOK" ]; then
     echo "  ✓ pi (already installed)"
+  elif [ ! -d "$HOME/.pi/agent/extensions" ]; then
+    # herdr refuses without this directory. ./install.sh creates it by linking our extensions.
+    echo "  - pi: ~/.pi/agent/extensions not found; run ./install.sh, then restore again"
   else
     herdr integration install pi </dev/null && echo "  ✓ pi" || { echo "  ✗ pi failed" >&2; status=1; }
   fi
   if [ -d "$HOME/.claude" ]; then
     if [ -f "$CLAUDE_HOOK" ]; then
       echo "  ✓ claude (already installed)"
+    elif grep -qs 'herdr-agent-state.sh' "$HOME/.claude/settings.json"; then
+      install_claude_hook_script && echo "  ✓ claude (hook script only; settings.json already has the entry)" \
+        || { echo "  ✗ claude failed" >&2; status=1; }
     else
       herdr integration install claude </dev/null && echo "  ✓ claude" || { echo "  ✗ claude failed" >&2; status=1; }
     fi
   fi
+
+  reload_server || status=1
   return $status
 }
 
@@ -173,5 +217,5 @@ check() {
 case "${1:-}" in
   restore) restore ;;
   check)   check ;;
-  *) sed -n '3,8p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
+  *) sed -n '3,10p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
 esac
