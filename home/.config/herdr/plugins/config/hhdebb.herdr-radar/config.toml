@@ -1,0 +1,7 @@
+# radar settings. radar also writes this file: its settings popup (prefix+,) saves here.
+# Apply a hand edit with: herdr plugin action invoke hhdebb.herdr-radar.state-restart
+
+# The macOS desktop is light, but the terminal and the herdr theme are dark. radar would
+# follow the desktop and pick its light palette, which is unreadable on a dark UI.
+# With this off, radar reads the palette from [theme] name in config.toml.
+follow_appearance = false
