@@ -2,3 +2,28 @@ onboarding = false
 
 [experimental]
 kitty_graphics = true
+
+# Plugin keys (prefix is ctrl+b). Chosen to avoid every default binding.
+[[keys.command]]
+key = "prefix+d"
+type = "plugin_action"
+command = "persiyanov.reviewr.toggle"
+description = "reviewr: review diff"
+
+[[keys.command]]
+key = "prefix+f"
+type = "plugin_action"
+command = "herdr-sidebar.open-sidebar"
+description = "sidebar: files"
+
+[[keys.command]]
+key = "prefix+shift+f"
+type = "plugin_action"
+command = "herdr-sidebar.open-git"
+description = "sidebar: source control"
+
+[[keys.command]]
+key = "prefix+m"
+type = "plugin_action"
+command = "ray.plugin-manager.open"
+description = "plugin manager"
