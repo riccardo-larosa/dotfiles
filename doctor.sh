@@ -172,6 +172,14 @@ for f in home/.claude/settings.json home/.pi/agent/settings.json; do
     ok "no hardcoded home paths: $f"
   fi
 done
+# Installers (Codex, Antigravity) append PATH lines to the shell files, often with an absolute path.
+for f in home/.zshrc home/.zprofile; do
+  if grep -q '/Users/' "$DOTFILES/$f"; then
+    warn "hardcoded /Users/ path in $f (use \$HOME). An installer probably appended it: review it, then dedupe or fix it"
+  else
+    ok "no hardcoded home paths: $f"
+  fi
+done
 for f in home/.claude/statusline-command.sh home/.claude/usage-aggregator.py; do
   [ -x "$DOTFILES/$f" ] && ok "executable: $f" || fail "$f is not executable"
 done

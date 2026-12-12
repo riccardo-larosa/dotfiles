@@ -28,7 +28,7 @@ On a fresh machine, do things in this order:
 ./install.sh --check   # just the symlinks
 ```
 
-`doctor.sh` checks that every link points into the repo (and flags files that replaced a link, which is how a tool rewriting a linked config file shows up), looks for dangling skill links, confirms the things `.zshrc` sources unguarded exist, runs each `setup/<tool>.sh check` (today only herdr: on PATH, `herdr config check`, agent integrations, plugins against `packages/herdr-plugins`, and the plugins behind your keybindings), checks pi's packages on disk, runs `brew bundle check`, validates the JSON and shell syntax, and scans tracked files for secrets and credential or local-only files. It prints failures (`✗`, exit 1) and warnings (`!`, exit 0). It writes nothing, apart from Homebrew's own cache.
+`doctor.sh` checks that every link points into the repo (and flags files that replaced a link, which is how a tool rewriting a linked config file shows up), looks for dangling skill links, confirms the things `.zshrc` sources unguarded exist, runs each `setup/<tool>.sh check` (today only herdr: on PATH, `herdr config check`, agent integrations, plugins against `packages/herdr-plugins`, and the plugins behind your keybindings), checks pi's packages on disk, runs `brew bundle check`, validates the JSON and shell syntax, warns about hardcoded `/Users/` paths in the shell files and agent settings, and scans tracked files for secrets and credential or local-only files. It prints failures (`✗`, exit 1) and warnings (`!`, exit 0). It writes nothing, apart from Homebrew's own cache.
 
 It checks every file under `home/`, so a new file is checked as soon as you add it.
 
