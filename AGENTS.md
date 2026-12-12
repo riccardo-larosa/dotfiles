@@ -12,6 +12,7 @@ dotfiles/
 │   ├── .aliases, .functions                 # shared aliases and shell functions
 │   ├── .zshrc, .zprofile, .p10k.zsh         # zsh
 │   ├── .config/herdr/config.toml            # config.toml only (rest of ~/.config/herdr is runtime state)
+│   ├── .config/ghostty/config               # Ghostty; radar writes its font-codepoint-map block through the link
 │   ├── .pi/agent/                           # PRIMARY agent: settings.json + extensions/*.ts (per file)
 │   ├── .claude/                             # SECONDARY: Claude Code config (settings.json, CLAUDE.md, statusline)
 │   └── .agents/                             # instructions.md (every agent), .skill-lock.json (third-party skills, restored not vendored), skills/ (our own)
