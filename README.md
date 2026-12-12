@@ -206,6 +206,8 @@ Not tracked: history, sessions, telemetry, caches, installed plugins (re-install
 
 `home/.claude/settings.json` has no machine-specific paths. The herdr hook and the statusline command use `$HOME` (both run through a shell).
 
+**Rex hook.** Rex.app adds a `SessionStart` hook to this file (`rex __internal session-start --agent claude ...`). It calls `rex` by name and ends with `|| true`, so it does nothing outside a Rex terminal, and it does nothing on a machine without Rex. Rex is a second terminal multiplexer next to herdr. This repo does not install it. Rex adds the same hook to `~/.codex/hooks.json`, which is not tracked. If you stop using Rex, delete the hook from both files.
+
 `env.PATH` is Homebrew plus system directories only. Claude passes `env` values through literally, so `$HOME` and `~` do not work there and it cannot name nvm or `~/.local/bin`. Claude's subprocesses therefore get Homebrew's `node@24` (declared in `packages/Brewfile`), not the nvm default.
 
 `doctor.sh` warns if a `/Users/` path creeps back in. herdr regenerates its hook entry and may re-add an absolute path when its integration is reinstalled.
