@@ -10,7 +10,7 @@ Config lives under `home/`, a mirror of `$HOME`. `install.sh` symlinks each file
 dotfiles/
 ├── home/             # Mirror of $HOME: home/<path> is linked to ~/<path>, one link per file
 │   ├── .aliases, .functions                 # shared aliases and shell functions
-│   ├── .zshrc, .zprofile, .p10k.zsh         # zsh
+│   ├── .zshenv, .zshrc, .zprofile, .p10k.zsh  # zsh (.zshenv: PATH for every zsh, also zsh -c)
 │   ├── .config/herdr/config.toml            # config.toml only (rest of ~/.config/herdr is runtime state)
 │   ├── .config/ghostty/config               # Ghostty; radar writes its font-codepoint-map block through the link
 │   ├── .pi/agent/                           # PRIMARY agent: settings.json + extensions/*.ts (per file)

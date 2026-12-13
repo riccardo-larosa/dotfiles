@@ -72,6 +72,7 @@ Config and installation stay apart. `home/` holds config. `packages/` lists what
 
 | Path in `home/` | Purpose |
 |------|---------|
+| `.zshenv` | PATH for every zsh, including non-interactive `zsh -c` from agents and herdr plugins |
 | `.zshrc` | Main shell config: oh-my-zsh, p10k, lazy nvm, uv |
 | `.zprofile` | PATH additions loaded at login |
 | `.p10k.zsh` | Powerlevel10k theme config |
