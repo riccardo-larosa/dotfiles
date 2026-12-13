@@ -9,7 +9,8 @@ alias rm='rm -i -v'
 alias cp='cp -v'
 
 # System
-alias hosts='sudo $EDITOR /etc/hosts'
+# sudo -e (sudoedit) edits a copy as you, then writes it back as root. macOS has no sudoedit command.
+alias hosts='sudo -e /etc/hosts'
 
 # Grep with color
 alias grep='grep --color=auto'

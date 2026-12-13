@@ -10,7 +10,8 @@ plugins=(git zsh-autosuggestions zsh-syntax-highlighting virtualenv)
 source $ZSH/oh-my-zsh.sh
 
 # Editor
-export EDITOR="cursor"
+# --wait makes git and sudo -e wait until you close the file in VS Code.
+export EDITOR="code --wait"
 
 # Source shared dotfiles
 [ -f ~/.aliases ] && source ~/.aliases
