@@ -9,10 +9,18 @@ cdf() {
 # Don't use `npx skills update`: it reinstalls without -a, which also links
 # every skill into ~/.pi/agent/skills, duplicating what pi already reads.
 skills-update() {
-  local src name
-  jq -r '.skills | to_entries[] | "\(.value.source) \(.key)"' "$HOME/.agents/.skill-lock.json" |
+  local lock="$HOME/.agents/.skill-lock.json" src name tmp
+  jq -r '.skills | to_entries[] | "\(.value.source) \(.key)"' "$lock" |
     while read -r src name; do
       if [ "$#" -gt 0 ] && [[ " $* " != *" $name "* ]]; then continue; fi
       npx -y skills add "$src" -g -a codex claude-code -s "$name" -y </dev/null
     done
+  # The CLI adds lastSelectedAgents and dismissed. They are machine state, so
+  # remove them. jq keeps the order of the other keys. cat writes through the
+  # link into the repo; mv would replace the link with a plain file.
+  if jq -e 'has("lastSelectedAgents") or has("dismissed")' "$lock" >/dev/null; then
+    tmp=$(mktemp) || return 1
+    jq -j 'del(.lastSelectedAgents, .dismissed)' "$lock" >"$tmp" && cat "$tmp" >"$lock"
+    rm -f "$tmp"
+  fi
 }

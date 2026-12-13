@@ -219,7 +219,7 @@ skills-update            # install or update every skill in the lock file
 skills-update unslop     # just the named skills
 ```
 
-It runs `npx -y skills add <source> -g -a codex claude-code -s <name> -y` for each lock entry. The CLI installs the skill into `~/.agents/skills` and links it into `~/.claude/skills`. It also rewrites `skillFolderHash` in the lock file, so commit the diff after an update.
+It runs `npx -y skills add <source> -g -a codex claude-code -s <name> -y` for each lock entry. The CLI installs the skill into `~/.agents/skills` and links it into `~/.claude/skills`. It also rewrites `skillFolderHash` in the lock file, so commit the diff after an update. After the run, `skills-update` removes the fields that differ per machine (`lastSelectedAgents` and `dismissed`) from the lock file. The diff then holds only skill changes.
 
 - Add a new skill with `npx skills add <repo> -g -a codex claude-code -s <name> -y`, then commit the lock diff (the CLI writes through the symlink).
 - Always pass `-a codex claude-code`. `codex` installs into `~/.agents/skills`, and `claude-code` adds the link. Without `-a`, the CLI links into every agent it detects. On this machine that means extra links in `~/.pi/agent/skills`. Cursor, Gemini, Copilot and opencode read `~/.agents/skills`, so the CLI writes nothing for them.
