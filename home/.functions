@@ -48,7 +48,8 @@ update-all() {
   # PATH code in .zshrc resolves a full version without loading nvm.
   _update_all_step nvm nvm 'nvm install --lts --reinstall-packages-from=current &&
     ver=$(nvm version "lts/*") && [[ $ver == v* ]] && nvm alias default "${ver#v}"'
-  _update_all_step oh-my-zsh omz 'omz update --unattended'
+  # omz update no longer takes --unattended. oh-my-zsh says to run its upgrade script.
+  _update_all_step oh-my-zsh omz 'ZSH="$ZSH" command zsh -f "$ZSH/tools/upgrade.sh"'
   _update_all_step pi pi 'pi update --extensions'
   _update_all_step herdr-core hc 'hc update'
   _update_all_step skills npx 'skills-update'
