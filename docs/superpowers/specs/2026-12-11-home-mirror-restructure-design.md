@@ -1,5 +1,7 @@
 # Home mirror restructure: design
 
+> **Status: done** (commits 887bdc4, c086044). One decision changed later. When `~/.claude/settings.json` already has the hook entry, `setup/herdr.sh restore` no longer runs `herdr integration install claude`. It copies only the hook script (commit 79f5942).
+
 ## Intent
 
 Keep configuration apart from installation. Herdr already does this: `config.toml` and `plugins/config/<id>/` hold config, and `plugins/github-installations/` holds installed code. The repo should do the same for every tool.

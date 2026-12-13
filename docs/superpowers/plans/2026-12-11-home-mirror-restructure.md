@@ -1,5 +1,7 @@
 # Home mirror restructure implementation plan
 
+> **Status: done.** Commits 887bdc4 and c086044 carried out this plan. The checkboxes were not updated. Do not run the steps again.
+
 > **For agentic workers:** Use superpowers:executing-plans. Steps use checkbox (`- [ ]`) syntax. The user asked for one task at a time, with a commit and a push after each task.
 
 **Goal:** Move config under a `home/` mirror of `$HOME`, move install lists to `packages/`, and add a herdr plugin installer in `setup/`.
