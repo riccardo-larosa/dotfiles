@@ -12,13 +12,18 @@ RESET='\033[0m'
 
 # === Line 1: context window progress bar ===
 usage=$(echo "$input" | jq '.context_window.current_usage')
+size=$(echo "$input" | jq '.context_window.context_window_size // 0')
 if [ "$usage" = "null" ]; then
     printf "${WHITE}No context yet${RESET}"
+elif ! [ "$size" -gt 0 ] 2>/dev/null; then
+    # Without a window size there is no percentage to show.
+    printf "${WHITE}Context: ?${RESET}"
 else
-    current=$(echo "$usage" | jq '.input_tokens + .cache_creation_input_tokens + .cache_read_input_tokens')
-    size=$(echo "$input" | jq '.context_window.context_window_size')
+    current=$(echo "$usage" | jq '(.input_tokens // 0) + (.cache_creation_input_tokens // 0) + (.cache_read_input_tokens // 0)')
     pct=$((current * 100 / size))
+    [ "$pct" -gt 100 ] && pct=100
     free=$((size - current))
+    [ "$free" -lt 0 ] && free=0
     pct_free=$((100 - pct))
     if [ "$free" -ge 1000 ]; then free_fmt="$((free / 1000))k"; else free_fmt="$free"; fi
     bar_width=20
