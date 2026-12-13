@@ -38,6 +38,7 @@ dotfiles/
 | Add a third-party skill | `npx skills add <repo> -g -a codex claude-code -s <name> -y` (see README; never omit `-a`) |
 | Add our own skill | `home/.agents/skills/<name>/`, then `./install.sh` (links it into `~/.agents/skills` and `~/.claude/skills`) and a `NOTICES.md` entry if not original |
 | Restore or update agent skills | `skills-update [name...]` (in `home/.functions`), then commit the lock diff |
+| Update every tool on a machine | `update-all` (in `home/.functions`): brew, nvm latest LTS saved as a full version, oh-my-zsh, pi packages, `hc`, `skills-update`. Nothing is pinned, so run it on each machine, then commit the lock diff. See README "Keep machines up to date" |
 | Superpowers | One plugin per agent, never the lock: Claude `enabledPlugins`, pi package in `home/.pi/agent/settings.json`, Codex `/plugins` (not `codex plugin add`, which Codex ignores) |
 | Global agent instructions (writing rules: unslop + STE100) | `home/.agents/instructions.md` only. pi and Codex load it as their global AGENTS.md; `home/.claude/CLAUDE.md` imports it |
 | Herdr app and herdr-core | Install: `cask "herdr-app"` in `packages/Brewfile`; the app installs herdr-core (`hc`) on first launch. Config in `~/.config/herdr-app/` is not tracked (see ANTI-PATTERNS). Agents in the app use the `herdr-app` skill. See README "Herdr app" |

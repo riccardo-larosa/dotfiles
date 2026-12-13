@@ -24,3 +24,39 @@ skills-update() {
     rm -f "$tmp"
   fi
 }
+
+# Update every tool this repo installs: Homebrew, nvm Node, oh-my-zsh, pi
+# packages, herdr-core and agent skills. It skips a tool that is not installed.
+# A failed step does not stop the run. A summary at the end lists each result.
+# Homebrew also updates uv, so there is no uv self update.
+update-all() {
+  local -a ok failed skipped
+  local ver
+
+  # Usage: _update_all_step <name> <tool> <command>. It skips the step when
+  # <tool> is not a command or function, else it runs <command> with eval.
+  _update_all_step() {
+    if (( ! $+commands[$2] && ! $+functions[$2] )); then
+      skipped+=("$1"); return
+    fi
+    print -P "%B==> $1%b"
+    if eval "$3"; then ok+=("$1"); else failed+=("$1"); fi
+  }
+
+  _update_all_step brew brew 'brew update && brew upgrade'
+  # Set the default alias to the full version (24.22.2), never lts/*. The
+  # PATH code in .zshrc resolves a full version without loading nvm.
+  _update_all_step nvm nvm 'nvm install --lts --reinstall-packages-from=current &&
+    ver=$(nvm version "lts/*") && [[ $ver == v* ]] && nvm alias default "${ver#v}"'
+  _update_all_step oh-my-zsh omz 'omz update --unattended'
+  _update_all_step pi pi 'pi update --extensions'
+  _update_all_step herdr-core hc 'hc update'
+  _update_all_step skills npx 'skills-update'
+
+  unfunction _update_all_step
+  print -P "%B==> Summary%b"
+  (( $#ok )) && print "ok:      ${(j:, :)ok}"
+  (( $#skipped )) && print "skipped: ${(j:, :)skipped} (not installed)"
+  (( $#failed )) && print "failed:  ${(j:, :)failed}"
+  (( ! $#failed ))
+}

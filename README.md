@@ -21,6 +21,25 @@ On a fresh machine, do things in this order:
 5. Restore agent skills with `skills-update`. If `doctor.sh` says Codex doesn't load superpowers, run `/plugins` in `codex` and install it (see [Agent skills](#agent-skills-agents)).
 6. `./doctor.sh` to confirm everything is wired up.
 
+## Keep machines up to date
+
+Nothing here pins a version. Brew formulae, Node, oh-my-zsh, pi, its packages, herdr-core and the skills all install the latest release. Two machines stay alike only if both update. Run `update-all` (in `home/.functions`) on each machine:
+
+```bash
+update-all
+```
+
+It runs these steps in order:
+
+1. `brew update && brew upgrade`. This also updates uv, which comes from Homebrew.
+2. `nvm install --lts --reinstall-packages-from=current`, then `nvm alias default` with the full version (for example `24.22.2`, not `24` or `lts/*`). The new Node gets the global npm packages of the old one.
+3. `omz update --unattended` (oh-my-zsh).
+4. `pi update --extensions` (pi packages).
+5. `hc update` (herdr-core).
+6. `skills-update` (every skill in the lock file). Commit the lock diff afterwards.
+
+It skips a step when its tool is not installed. A failed step does not stop the run. At the end it prints which steps passed, failed or were skipped, and it returns non-zero if a step failed.
+
 ## Health check
 
 ```bash
@@ -77,7 +96,7 @@ Config and installation stay apart. `home/` holds config. `packages/` lists what
 | `.zprofile` | PATH additions loaded at login |
 | `.p10k.zsh` | Powerlevel10k theme config |
 | `.aliases` | Shared aliases (navigation, git, ls, etc.) |
-| `.functions` | Shell functions (`cdf` cd to Finder window, `skills-update` install or update agent skills) |
+| `.functions` | Shell functions (`cdf` cd to Finder window, `skills-update` install or update agent skills, `update-all` update every tool) |
 | `.config/herdr/` | herdr config (see [herdr TUI](#herdr-tui-optional)) |
 | `.config/ghostty/config` | Ghostty config, including radar's `font-codepoint-map` block (see [herdr TUI](#herdr-tui-optional)) |
 | `.pi/agent/` | pi settings and local extensions (see [pi](#pi)) |
