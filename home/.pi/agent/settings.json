@@ -14,9 +14,11 @@
     "openrouter/z-ai/glm-5.3",
     "openrouter/qwen/qwen3.8-27b",
     "anthropic/claude-opus-5-5",
-    "anthropic/claude-sonnet-5-5",
-    "anthropic/claude-fable-5",
-    "radius/gemini-4-neon"
+    "anthropic/claude-haiku-5-5",
+    "anthropic/claude-fable-5-2",
+    "google/gemini-4-neon",
+    "openai-codex/gpt-6.3-astra",
+    "openrouter/deepseek/deepseek-v4.1-flash"
   ],
   "defaultThinkingLevel": "xhigh",
   "extensionChangelogVersions": {
