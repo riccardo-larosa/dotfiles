@@ -340,6 +340,7 @@ function formatContextSection(
 	usage: ReturnType<typeof getUsage>,
 	zone: string,
 ): string {
+	if (!usage.known) return theme.fg("dim", "? (?%) ?");
 	const color = getZoneColor(zone);
 	return theme.fg(color, `${usage.remainingTokens.toLocaleString()} (${usage.remainingPercent.toFixed(1)}%) ${zone}`);
 }
@@ -393,11 +394,14 @@ function formatModelName(
 
 function getUsage(ctx: ExtensionContext) {
 	const contextWindow = ctx.model?.contextWindow ?? 0;
-	const usedTokens = ctx.getContextUsage?.()?.tokens ?? 0;
+	// pi reports tokens as null after a compaction, until the next response.
+	const tokens = ctx.getContextUsage?.()?.tokens;
+	const known = tokens !== null && tokens !== undefined;
+	const usedTokens = tokens ?? 0;
 	const usedRatio = contextWindow > 0 ? Math.min(1, usedTokens / contextWindow) : 0;
 	const remainingTokens = Math.max(0, contextWindow - usedTokens);
 	const remainingPercent = contextWindow > 0 ? (remainingTokens / contextWindow) * 100 : 0;
-	return { contextWindow, usedTokens, usedRatio, remainingTokens, remainingPercent };
+	return { known, contextWindow, usedTokens, usedRatio, remainingTokens, remainingPercent };
 }
 
 function getZone(usedRatio: number, contextWindow: number): string {
