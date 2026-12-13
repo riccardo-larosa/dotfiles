@@ -40,6 +40,43 @@ It runs these steps in order:
 
 It skips a step when its tool is not installed. A failed step does not stop the run. At the end it prints which steps passed, failed or were skipped, and it returns non-zero if a step failed.
 
+## Always-on MacBook (optional)
+
+These steps make a MacBook run like a Mac mini: it stays awake with the lid closed, and it holds the battery at 80%. They change system settings, so `install.sh` does not run them. Run them by hand on that machine only. Keep the machine on its charger.
+
+### Stay awake
+
+```bash
+sudo pmset -a disablesleep 1      # never sleep, also with the lid closed
+sudo pmset -c sleep 0             # on the charger: no idle sleep
+sudo pmset -a displaysleep 2      # the screen still turns off
+sudo pmset -a womp 1              # wake on network access
+sudo pmset -a tcpkeepalive 1      # keep network connections alive
+pmset -g | grep -E 'SleepDisabled|sleep'
+```
+
+With `disablesleep` on, the MacBook also stays awake on battery. To undo, run `sudo pmset -a disablesleep 0` and `sudo pmset -c sleep 1`.
+
+### Hold the battery at 80%
+
+macOS has no fixed charge limit. Optimized Battery Charging holds 80% only when it predicts that you unplug. [batt](https://github.com/charlie0129/batt) sets a fixed limit. It needs Apple silicon.
+
+Do not run `sudo brew services start batt`. That runs Homebrew as root. The Homebrew build of batt also refuses `batt install`. Instead, install the service file that Homebrew generates:
+
+```bash
+brew install batt
+sudo install -m 644 -o root -g wheel /opt/homebrew/opt/batt/sh.brew.batt.plist /Library/LaunchDaemons/
+sudo launchctl bootstrap system /Library/LaunchDaemons/sh.brew.batt.plist
+batt limit 80
+batt status                       # Upper limit: 80%
+```
+
+- The service starts at boot. It runs `/opt/homebrew/opt/batt/bin/batt daemon` as root with `--always-allow-non-root-access`, so `batt limit` and `batt status` need no `sudo`.
+- batt is not in `packages/Brewfile`, because only the always-on machine needs it. `update-all` still upgrades it there. After an upgrade, restart the service: `sudo launchctl kickstart -k system/sh.brew.batt`.
+- batt does not discharge the battery. A battery at 100% drains to 80% in normal use, and batt holds it there.
+- Turn off Optimized Battery Charging in System Settings > Battery > Battery Health, so it does not work against batt.
+- To undo: `sudo launchctl bootout system/sh.brew.batt`, `sudo rm /Library/LaunchDaemons/sh.brew.batt.plist`, then `brew uninstall batt`.
+
 ## Health check
 
 ```bash
