@@ -15,14 +15,14 @@ skills-update() {
       if [ "$#" -gt 0 ] && [[ " $* " != *" $name "* ]]; then continue; fi
       npx -y skills add "$src" -g -a codex claude-code -s "$name" -y </dev/null
     done
-  # The CLI adds lastSelectedAgents and dismissed. They are machine state, so
-  # remove them. jq keeps the order of the other keys. cat writes through the
-  # link into the repo; mv would replace the link with a plain file.
-  if jq -e 'has("lastSelectedAgents") or has("dismissed")' "$lock" >/dev/null; then
-    tmp=$(mktemp) || return 1
-    jq -j 'del(.lastSelectedAgents, .dismissed)' "$lock" >"$tmp" && cat "$tmp" >"$lock"
-    rm -f "$tmp"
-  fi
+  # Remove machine state, so the lock only changes when a skill changes. The CLI
+  # adds lastSelectedAgents and dismissed, and rewrites the install timestamps on
+  # every run. jq keeps the order of the other keys. cat writes through the link
+  # into the repo; mv would replace the link with a plain file.
+  tmp=$(mktemp) || return 1
+  jq 'del(.lastSelectedAgents, .dismissed, .skills[].installedAt, .skills[].updatedAt)' "$lock" >"$tmp" &&
+    cat "$tmp" >"$lock"
+  rm -f "$tmp"
 }
 
 # Update every tool this repo installs: Homebrew, nvm Node, oh-my-zsh, pi
