@@ -20,6 +20,10 @@ Follow the unslop skill in `~/.agents/skills/unslop/SKILL.md`. Read that file be
 - Keep normal document structure: headings, bullet points, and bold text. STE100 controls sentences, not formatting.
 - Keep technical accuracy and all necessary detail. Express that detail in short, clear sentences.
 
+## Files
+
+Never delete an ADR or other design doc unless the user asks for it in this session. This rule overrides any skill that says to delete docs.
+
 ## Herdr
 
 Herdr has a desktop app and a TUI. They use different commands and different terminals.
