@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Aggregate Claude Code token usage and cost from local transcripts.
 
-Scans ~/.claude/projects/*/*.jsonl for assistant messages with usage data,
+Scans ~/.claude/projects/**/*.jsonl for assistant messages with usage data,
 buckets by today / this-week / this-month (UTC), and prints a single
 ANSI-colored line for the status bar.
 
@@ -39,8 +39,13 @@ def price_for(model: str):
 
 buckets = {k: [0, 0.0] for k in ("today", "week", "month")}  # [tokens, cost_usd]
 
+# Claude Code writes one line per content block, and each line repeats the
+# message usage. Count each (message id, request id) once.
+seen = set()
+
 home = os.path.expanduser("~")
-for fp in glob.iglob(f"{home}/.claude/projects/*/*.jsonl"):
+# The recursive glob also finds subagent transcripts in <session>/subagents/.
+for fp in glob.iglob(f"{home}/.claude/projects/**/*.jsonl", recursive=True):
     try:
         if os.stat(fp).st_mtime < month_ts:
             continue
@@ -68,6 +73,11 @@ for fp in glob.iglob(f"{home}/.claude/projects/*/*.jsonl"):
                     continue
                 if ts < month_start:
                     continue
+                key = (msg.get("id"), d.get("requestId"))
+                if key != (None, None):
+                    if key in seen:
+                        continue
+                    seen.add(key)
 
                 inp = u.get("input_tokens") or 0
                 out = u.get("output_tokens") or 0
