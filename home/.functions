@@ -22,7 +22,7 @@ skills-update() {
   tmp=$(mktemp) || return 1
   jq 'del(.lastSelectedAgents, .dismissed, .skills[].installedAt, .skills[].updatedAt)' "$lock" >"$tmp" &&
     cat "$tmp" >"$lock"
-  rm -f "$tmp"
+  command rm -f "$tmp"
 }
 
 # Update every tool this repo installs: Homebrew, nvm Node, oh-my-zsh, pi
