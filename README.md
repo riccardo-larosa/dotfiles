@@ -33,7 +33,7 @@ It runs these steps in order:
 
 1. `brew update && brew upgrade`. This also updates uv, which comes from Homebrew.
 2. `nvm install --lts --reinstall-packages-from=current`, then `nvm alias default` with the full version (for example `24.22.2`, not `24` or `lts/*`). The new Node gets the global npm packages of the old one.
-3. `omz update --unattended` (oh-my-zsh).
+3. `"$ZSH/tools/upgrade.sh"` (oh-my-zsh). `omz update --unattended` no longer works.
 4. `pi update --extensions` (pi packages).
 5. `hc update` (herdr-core).
 6. `skills-update` (every skill in the lock file). Commit the lock diff afterwards.
