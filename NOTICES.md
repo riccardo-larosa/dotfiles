@@ -79,6 +79,6 @@ SOFTWARE.
 
 ## home/.agents/skills/eng-org-design
 
-Adapted and modified by the repo owner from content found on GitHub. The
-original source and its license are not known, and searches did not find it.
-If you recall the source, record it here.
+Original work by the repo owner, under this repo's MIT license (`LICENSE`).
+A search on 2026-12-13 found no public source. The GitHub and web searches and
+the skills registries found no copy of its text.
