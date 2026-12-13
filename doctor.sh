@@ -132,7 +132,7 @@ have hc && ok "hc (herdr-core) on PATH" \
 # --- pi (primary agent) ------------------------------------------------------
 # Never call `pi list` here: it installs missing packages as a side effect.
 section "pi"
-have pi && ok "pi on PATH" || warn "pi not on PATH (npm i -g @earendil-works/pi-coding-agent)"
+have pi && ok "pi on PATH" || warn "pi not on PATH (npm i -g @earendil-works/pi-coding-agent, or pi's standalone installer)"
 PI_SETTINGS="$HOME/.pi/agent/settings.json"
 if have jq && [ -f "$PI_SETTINGS" ]; then
   while IFS= read -r pkg; do

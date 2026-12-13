@@ -14,10 +14,10 @@ The install script symlinks each file under `home/` to the same path under `$HOM
 
 On a fresh machine, do things in this order:
 
-1. Install Homebrew, then `brew bundle --file=packages/Brewfile`.
+1. Install Homebrew, then `brew bundle --file=packages/Brewfile`. The Brewfile links `node@24`. If the `node` formula is installed (`brew list node` succeeds), run `brew unlink node` first. Otherwise `node@24` fails to link over node's npm files.
 2. Install the rest of the [prerequisites](#prerequisites) (oh-my-zsh, plugins, nvm with the latest Node LTS, pi, and the herdr TUI if you use it).
 3. `./install.sh`, then open a new shell.
-4. Restore pi's packages: `pi update --extensions`. Then restore herdr's plugins and agent integrations: `setup/herdr.sh restore`. See [pi](#pi) and [herdr TUI](#herdr-tui-optional). Open Herdr.app once, so it installs herdr-core (see [Herdr app](#herdr-app)).
+4. Restore pi's packages: `pi update --extensions`. Then restore herdr's plugins and agent integrations: `setup/herdr.sh restore`. See [pi](#pi) and [herdr TUI](#herdr-tui-optional). Open Herdr.app once on the machine itself, so it installs herdr-core. The first launch needs a click in a macOS dialog (see [Herdr app](#herdr-app)).
 5. Restore agent skills with `skills-update`. If `doctor.sh` says Codex doesn't load superpowers, run `/plugins` in `codex` and install it (see [Agent skills](#agent-skills-agents)).
 6. `./doctor.sh` to confirm everything is wired up.
 
@@ -62,7 +62,7 @@ It checks every file under `home/`, so a new file is checked as soon as you add 
 - [uv](https://docs.astral.sh/uv/) (Python). `brew bundle` installs it. Do not also use the uv installer: it puts `uv` and `uvx` in `~/.local/bin`, which comes before Homebrew on PATH, so that copy wins. To remove an installer copy, run `rm ~/.local/bin/uv ~/.local/bin/uvx`. `doctor.sh` warns when `~/.local/bin/uv` exists
 - [nvm](https://github.com/nvm-sh/nvm#installing-and-updating) (Node). Then install the latest LTS and make it the default with its full version: `nvm install --lts`, then `nvm alias default <version>`, for example `nvm alias default 24.22.2`. `.zshrc` puts that version's `bin` folder on PATH, and `doctor.sh` fails if the folder does not exist
 - herdr TUI (optional, see [herdr TUI](#herdr-tui-optional)) — `curl -fsSL https://herdr.dev/install.sh | sh` (or `brew install herdr`). This machine uses the installer, which puts the binary in `~/.local/bin` and self-updates with `herdr update`. Use one method only: `~/.local/bin` comes before Homebrew on PATH, so the installer copy would shadow a brew one
-- pi — `npm i -g @earendil-works/pi-coding-agent` (needs Node; installs under the active nvm version)
+- pi — `npm i -g @earendil-works/pi-coding-agent`. It needs Node 22.19 or later, so install the nvm LTS first. npm installs pi under the active nvm version. pi's standalone installer also works. It puts pi in `~/.pi/agent/bin` and links `~/.local/bin/pi` to it
 - `jq` (used by `home/.claude/statusline-command.sh`, `doctor.sh` and skill restore). macOS 15+ ships one; on older macOS run `brew install jq`
 
 ## What's included
@@ -107,7 +107,8 @@ Config and installation stay apart. `home/` holds config. `packages/` lists what
 
 Herdr.app is the desktop app. herdr-core (`hc`) runs its terminals and agents, and keeps them running when the window closes.
 
-- **Install.** `brew bundle` installs Herdr.app from the `herdr-app` cask. On first launch, the app installs herdr-core into `~/.local/share/herdr-core`. The app also links `herdr-app` into `~/.local/bin`, and herdr-core links `hc` there. If Herdr.app came from a download, `brew install --cask --adopt herdr-app` gives it to Homebrew.
+- **Install.** `brew bundle` installs Herdr.app from the `herdr-app` cask. The cask links `/opt/homebrew/bin/herdr-app`. On first launch, the app installs herdr-core into `~/.local/share/herdr-core`. The app also links `herdr-app` into `~/.local/bin`, and herdr-core links `hc` there. Both `herdr-app` links open the same app. If Herdr.app came from a download, `brew install --cask --adopt herdr-app` gives it to Homebrew.
+- **First launch.** Homebrew marks the app as downloaded from the internet, so macOS Gatekeeper asks before the first launch. Someone must click Open on the machine itself. A remote or scripted setup cannot pass this dialog.
 - **Update.** The app updates itself (Settings > Updates). The cask is marked as self-updating, so `brew upgrade` skips it. Update herdr-core with `hc update`, or when the app offers it.
 - **Check.** `doctor.sh` warns when `herdr-app` or `hc` is not on PATH.
 
