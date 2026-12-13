@@ -66,6 +66,19 @@ for p in zsh-autosuggestions zsh-syntax-highlighting; do
 done
 [ -d "$HOME/.oh-my-zsh/custom/themes/powerlevel10k" ] && ok "powerlevel10k theme" || warn "powerlevel10k theme missing"
 [ -d "$HOME/.nvm" ] && ok "nvm" || warn "nvm missing (.zshrc lazy-loads it)"
+# .zshrc puts the bin folder of the nvm default on PATH, so global npm tools
+# such as pi work before nvm loads. It takes the newest folder that matches the
+# alias ("22" matches v22.15.0). An alias like "lts/*" matches no folder.
+if [ -s "$HOME/.nvm/alias/default" ]; then
+  nvm_def="$(cat "$HOME/.nvm/alias/default")"
+  nvm_dir="$(find "$HOME/.nvm/versions/node" -mindepth 1 -maxdepth 1 -type d \
+    \( -name "v${nvm_def#v}" -o -name "v${nvm_def#v}.*" \) 2>/dev/null | sort -V | tail -1)"
+  if [ -n "$nvm_dir" ] && [ -d "$nvm_dir/bin" ]; then
+    ok "nvm default node: ~/${nvm_dir#"$HOME"/}/bin"
+  else
+    fail "nvm default '$nvm_def' matches no folder in ~/.nvm/versions/node (.zshrc puts its bin on PATH). Run: nvm alias default <installed version>"
+  fi
+fi
 have cursor && ok "cursor (EDITOR)" || warn "cursor not on PATH but EDITOR=cursor"
 
 # --- Packages ----------------------------------------------------------------

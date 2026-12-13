@@ -22,8 +22,15 @@ export EDITOR="code --wait"
 
 # nvm (lazy-loaded for fast shell startup)
 export NVM_DIR="$HOME/.nvm"
-# Add default node bin to PATH so global npm binaries are available without triggering nvm init
-[ -s "$NVM_DIR/alias/default" ] && export PATH="$NVM_DIR/versions/node/v$(cat $NVM_DIR/alias/default)/bin:$PATH"
+# Put the default node bin on PATH, so global npm binaries work before nvm loads.
+# The default alias can be "22", "v24.22.2" or "24.22.2". The glob picks the
+# newest installed folder that matches. If no folder matches, PATH stays as is.
+() {
+  [[ -s "$NVM_DIR/alias/default" ]] || return 0
+  local def=$(<"$NVM_DIR/alias/default")
+  local -a dirs=("$NVM_DIR"/versions/node/v${def#v}(|.*)(N/n))
+  (( $#dirs )) && path=("$dirs[-1]/bin" $path)
+}
 nvm() {
   unset -f nvm node npm npx pnpm
   [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
