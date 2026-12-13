@@ -29,14 +29,14 @@ nvm() {
   [ -s "$NVM_DIR/bash_completion" ] && \. "$NVM_DIR/bash_completion"
   nvm "$@"
 }
-node() { nvm use default >/dev/null 2>&1; unset -f node; node "$@"; }
-npm() { nvm use default >/dev/null 2>&1; unset -f npm; npm "$@"; }
-npx() { nvm use default >/dev/null 2>&1; unset -f npx; npx "$@"; }
-pnpm() { nvm use default >/dev/null 2>&1; unset -f pnpm; pnpm "$@"; }
+# The nvm stub above removes all four wrappers, so they do not unset themselves.
+node() { nvm use default >/dev/null 2>&1; node "$@"; }
+npm() { nvm use default >/dev/null 2>&1; npm "$@"; }
+npx() { nvm use default >/dev/null 2>&1; npx "$@"; }
+pnpm() { nvm use default >/dev/null 2>&1; pnpm "$@"; }
 
 # PATH additions
 export PATH=$PATH:/Applications/Cursor.app/Contents/Resources/app/bin
-export PATH=~/.npm-global/bin:$PATH
 
 # uv (Python package manager)
 . "$HOME/.local/bin/env"
