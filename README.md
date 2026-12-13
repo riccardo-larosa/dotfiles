@@ -219,7 +219,7 @@ Each agent updates its own copy. `doctor.sh` checks all three and warns if super
 
 Secondary to pi. `install.sh` links `settings.json`, `CLAUDE.md` (imports the [shared instructions](#agent-instructions-homeagentsinstructionsmd)), `statusline-command.sh` and `usage-aggregator.py` from `home/.claude/` into `~/.claude`. Skills come from `~/.agents/skills` (see [Agent skills](#agent-skills-agents)).
 
-Not tracked: history, sessions, telemetry, caches, installed plugins (re-installed from `enabledPlugins` in `settings.json`), `hooks/herdr-agent-state.sh` (herdr overwrites it; reinstall with `herdr integration install claude`), and `skills/synced/`. Claude Code keeps your claude.ai account skills there and rewrites the folder on sync, so they stay Claude-only.
+Not tracked: history, sessions, telemetry, caches, installed plugins (re-installed from `enabledPlugins` in `settings.json`), `hooks/herdr-agent-state.sh` (herdr overwrites it; reinstall with `setup/herdr.sh restore`, see [herdr](#herdr)), and `skills/synced/`. Claude Code keeps your claude.ai account skills there and rewrites the folder on sync, so they stay Claude-only.
 
 `home/.claude/settings.json` has no machine-specific paths. The herdr hook and the statusline command use `$HOME` (both run through a shell).
 

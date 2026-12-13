@@ -68,7 +68,7 @@ dotfiles/
 - Committing agent runtime state or credentials: pi's `auth.json`, `trust.json`, `models-store.json`, `sessions/`, `npm/`, `git/`; Claude's history, sessions, telemetry, plugin caches. `doctor.sh` fails if `auth.json`/`trust.json`/`models-store.json` get tracked.
 - Letting installers append to `home/.zshrc` or `home/.zprofile` unreviewed. Installers for
   Codex, Antigravity and similar tools add PATH lines, often with an absolute `/Users/` path. Review, dedupe, or move them deliberately. `doctor.sh` warns when one appears.
-- Tracking herdr-generated files: `~/.pi/agent/extensions/herdr-agent-state.ts` and `~/.claude/hooks/herdr-agent-state.sh`. Restore with `herdr integration install pi|claude`. Only add files to `home/.pi/` and `home/.claude/` that we author or have attributed.
+- Tracking herdr-generated files: `~/.pi/agent/extensions/herdr-agent-state.ts` and `~/.claude/hooks/herdr-agent-state.sh`. Restore both with `setup/herdr.sh restore`. Do not run `herdr integration install claude`. It adds a second hook entry with an absolute path to the tracked `settings.json`. Only add files to `home/.pi/` and `home/.claude/` that we author or have attributed.
 - Re-adding tmux config. herdr replaced tmux; the old config is in git history (tag `v0.4-pi-first`).
 - Tracking herdr runtime state (`herdr*.sock`, `*.log`, `session.json`, `session-snapshots/`, `release-notes.json`). Only `home/.config/herdr/config.toml` is tracked.
 - Linking a whole directory of `home/` (for example `~/.pi/agent/extensions` or `~/.config/herdr`). Tools write generated files into the same directories, so links are per file. Only our own skill directories are linked as directories.
