@@ -46,9 +46,13 @@ pnpm() { nvm use default >/dev/null 2>&1; pnpm "$@"; }
 # PATH additions
 export PATH=$PATH:/Applications/Cursor.app/Contents/Resources/app/bin
 
-# uv (Python package manager)
-. "$HOME/.local/bin/env"
-eval "$(uv generate-shell-completion zsh)"
+# uv (Python package manager, from Homebrew)
+if (( $+commands[uv] )); then
+  eval "$(uv generate-shell-completion zsh)"
+fi
 
-# Added by Antigravity IDE
-export PATH="$HOME/.antigravity-ide/antigravity-ide/bin:$PATH"
+# Antigravity IDE, only on machines that have it. The if form keeps the exit
+# status of .zshrc at 0, so the first prompt shows no error.
+if [[ -d "$HOME/.antigravity-ide/antigravity-ide/bin" ]]; then
+  export PATH="$HOME/.antigravity-ide/antigravity-ide/bin:$PATH"
+fi

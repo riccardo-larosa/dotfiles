@@ -18,6 +18,7 @@ brew "poppler"
 brew "rclone"
 brew "node@24", link: true
 brew "pnpm"
+brew "uv"   # Python package manager. brew upgrade updates it, so no uv self update
 
 # --- Casks ---
 cask "herdr-app"   # Herdr.app. It installs herdr-core (hc) on first launch and updates itself
@@ -32,4 +33,4 @@ cask "swiftbar"
 # brew "python@3.13"
 
 # --- Not managed by brew (install manually, see README) ---
-# oh-my-zsh, zsh-autosuggestions, zsh-syntax-highlighting, nvm, uv
+# oh-my-zsh, zsh-autosuggestions, zsh-syntax-highlighting, nvm

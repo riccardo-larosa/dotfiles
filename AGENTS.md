@@ -49,7 +49,7 @@ dotfiles/
 | pi local extension | `home/.pi/agent/extensions/<name>.ts`, then add provenance to `NOTICES.md` if not original |
 | Restore pi packages on a new machine | `pi update --extensions` (reads `home/.pi/agent/settings.json`) |
 | Claude Code settings / statusline | `home/.claude/` (edit here; `~/.claude` entries are symlinks) |
-| Add a brew package | `packages/Brewfile`, then `brew bundle --file=packages/Brewfile` |
+| Add a brew package | `packages/Brewfile`, then `brew bundle --file=packages/Brewfile`. uv comes from the Brewfile; a uv installer copy in `~/.local/bin` shadows it (`doctor.sh` warns) |
 | Link a new file into $HOME | put it under `home/` at its live path, then `./install.sh` (no edit to `install.sh`; `doctor.sh` checks it via `install.sh --check`). Only a file that needs a second destination or a directory link gets an explicit `link` line |
 | Health check / verify setup | `./doctor.sh` (run after any change to `install.sh`, `home/` or `packages/`) |
 

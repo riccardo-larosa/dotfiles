@@ -9,7 +9,7 @@
 DOTFILES="$(cd "$(dirname "$0")" && pwd)"
 # Relative paths below (setup/*.sh, git) are relative to the repo.
 cd "$DOTFILES" || exit 1
-# uv, herdr and the pi installer put binaries in ~/.local/bin. A login shell
+# herdr, hc and the pi installer put binaries in ~/.local/bin. A login shell
 # adds it to PATH, but agents and other non-login callers often do not.
 PATH="$HOME/.local/bin:$PATH"
 FAIL=0
@@ -59,8 +59,11 @@ done < <(git ls-files home | sed -e 's|^home/||' -e 's|[^/]*$||' | sort -u |
 # --- Things .zshrc sources or runs without guards (missing = broken shell) ---
 section "Shell prerequisites"
 [ -f "$HOME/.oh-my-zsh/oh-my-zsh.sh" ] && ok "oh-my-zsh" || fail "oh-my-zsh missing (.zshrc sources it)"
-[ -f "$HOME/.local/bin/env" ]          && ok "~/.local/bin/env (from uv)" || fail "~/.local/bin/env missing (.zshrc sources it)"
-have uv                                && ok "uv" || fail "uv not on PATH (.zshrc runs 'uv generate-shell-completion')"
+have uv && ok "uv" || warn "uv not on PATH (brew bundle installs it)"
+# uv comes from Homebrew. The uv installer puts a copy in ~/.local/bin, which is
+# ahead of Homebrew on PATH, so that copy wins and never updates with brew.
+[ -e "$HOME/.local/bin/uv" ] \
+  && warn "~/.local/bin/uv (uv installer) shadows Homebrew's uv (remove: rm ~/.local/bin/uv ~/.local/bin/uvx)"
 for p in zsh-autosuggestions zsh-syntax-highlighting; do
   [ -d "$HOME/.oh-my-zsh/custom/plugins/$p" ] && ok "plugin $p" || warn "plugin $p missing (see README)"
 done

@@ -15,7 +15,7 @@ The install script symlinks each file under `home/` to the same path under `$HOM
 On a fresh machine, do things in this order:
 
 1. Install Homebrew, then `brew bundle --file=packages/Brewfile`.
-2. Install the rest of the [prerequisites](#prerequisites) (oh-my-zsh, plugins, uv, nvm with the latest Node LTS, pi, and the herdr TUI if you use it).
+2. Install the rest of the [prerequisites](#prerequisites) (oh-my-zsh, plugins, nvm with the latest Node LTS, pi, and the herdr TUI if you use it).
 3. `./install.sh`, then open a new shell.
 4. Restore pi's packages: `pi update --extensions`. Then restore herdr's plugins and agent integrations: `setup/herdr.sh restore`. See [pi](#pi) and [herdr TUI](#herdr-tui-optional). Open Herdr.app once, so it installs herdr-core (see [Herdr app](#herdr-app)).
 5. Restore agent skills with `skills-update`. If `doctor.sh` says Codex doesn't load superpowers, run `/plugins` in `codex` and install it (see [Agent skills](#agent-skills-agents)).
@@ -28,7 +28,7 @@ On a fresh machine, do things in this order:
 ./install.sh --check   # just the symlinks
 ```
 
-`doctor.sh` checks that every link points into the repo (and flags files that replaced a link, which is how a tool rewriting a linked config file shows up), looks for dangling skill links, confirms the things `.zshrc` sources unguarded exist, fails if the nvm default has no Node folder, warns if `herdr-app` or `hc` is missing, runs each `setup/<tool>.sh check` (today only herdr: on PATH, `herdr config check`, agent integrations, plugins against `packages/herdr-plugins`, and the plugins behind your keybindings), checks pi's packages on disk, runs `brew bundle check`, validates the JSON and shell syntax, warns about hardcoded `/Users/` paths in the shell files and agent settings, and scans tracked files for secrets and credential or local-only files. It prints failures (`✗`, exit 1) and warnings (`!`, exit 0). It writes nothing, apart from Homebrew's own cache.
+`doctor.sh` checks that every link points into the repo (and flags files that replaced a link, which is how a tool rewriting a linked config file shows up), looks for dangling skill links, confirms the things `.zshrc` sources unguarded exist, fails if the nvm default has no Node folder, warns about a uv installer copy in `~/.local/bin`, warns if `herdr-app` or `hc` is missing, runs each `setup/<tool>.sh check` (today only herdr: on PATH, `herdr config check`, agent integrations, plugins against `packages/herdr-plugins`, and the plugins behind your keybindings), checks pi's packages on disk, runs `brew bundle check`, validates the JSON and shell syntax, warns about hardcoded `/Users/` paths in the shell files and agent settings, and scans tracked files for secrets and credential or local-only files. It prints failures (`✗`, exit 1) and warnings (`!`, exit 0). It writes nothing, apart from Homebrew's own cache.
 
 It checks every file under `home/`, so a new file is checked as soon as you add it.
 
@@ -40,7 +40,7 @@ It checks every file under `home/`, so a new file is checked as soon as you add 
 - [MesloLGS Nerd Font](https://github.com/romkatv/powerlevel10k#meslo-nerd-font-patched-for-powerlevel10k)
 - [zsh-autosuggestions](https://github.com/zsh-users/zsh-autosuggestions/blob/master/INSTALL.md#oh-my-zsh)
 - [zsh-syntax-highlighting](https://github.com/zsh-users/zsh-syntax-highlighting/blob/master/INSTALL.md)
-- [uv](https://docs.astral.sh/uv/getting-started/installation/) (Python)
+- [uv](https://docs.astral.sh/uv/) (Python). `brew bundle` installs it. Do not also use the uv installer: it puts `uv` and `uvx` in `~/.local/bin`, which comes before Homebrew on PATH, so that copy wins. To remove an installer copy, run `rm ~/.local/bin/uv ~/.local/bin/uvx`. `doctor.sh` warns when `~/.local/bin/uv` exists
 - [nvm](https://github.com/nvm-sh/nvm#installing-and-updating) (Node). Then install the latest LTS and make it the default with its full version: `nvm install --lts`, then `nvm alias default <version>`, for example `nvm alias default 24.22.2`. `.zshrc` puts that version's `bin` folder on PATH, and `doctor.sh` fails if the folder does not exist
 - herdr TUI (optional, see [herdr TUI](#herdr-tui-optional)) — `curl -fsSL https://herdr.dev/install.sh | sh` (or `brew install herdr`). This machine uses the installer, which puts the binary in `~/.local/bin` and self-updates with `herdr update`. Use one method only: `~/.local/bin` comes before Homebrew on PATH, so the installer copy would shadow a brew one
 - pi — `npm i -g @earendil-works/pi-coding-agent` (needs Node; installs under the active nvm version)
@@ -73,7 +73,7 @@ Config and installation stay apart. `home/` holds config. `packages/` lists what
 | Path in `home/` | Purpose |
 |------|---------|
 | `.zshenv` | PATH for every zsh, including non-interactive `zsh -c` from agents and herdr plugins |
-| `.zshrc` | Main shell config: oh-my-zsh, p10k, lazy nvm, uv |
+| `.zshrc` | Main shell config: oh-my-zsh, p10k, lazy nvm, uv completion |
 | `.zprofile` | PATH additions loaded at login |
 | `.p10k.zsh` | Powerlevel10k theme config |
 | `.aliases` | Shared aliases (navigation, git, ls, etc.) |
