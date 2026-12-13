@@ -19,3 +19,10 @@ Follow the unslop skill in `~/.agents/skills/unslop/SKILL.md`. Read that file be
 - Do not use qualifiers or hedging words, such as "arguably", "in many ways", or "to some extent".
 - Keep normal document structure: headings, bullet points, and bold text. STE100 controls sentences, not formatting.
 - Keep technical accuracy and all necessary detail. Express that detail in short, clear sentences.
+
+## Herdr
+
+Herdr has a desktop app and a TUI. They use different commands and different terminals.
+
+- If `HC_TERMINAL_ID` is set, you run in the desktop app. Use the `herdr-app` skill (`~/.agents/skills/herdr-app/SKILL.md`), with the `herdr-app` and `hc` commands. Do not use the `herdr` skill or the `herdr` command. `HERDR_ENV` is not set in the app, and that is normal.
+- If `HERDR_ENV=1`, you run in the TUI. Use the `herdr` skill.
