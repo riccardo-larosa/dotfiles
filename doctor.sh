@@ -7,6 +7,11 @@
 #
 
 DOTFILES="$(cd "$(dirname "$0")" && pwd)"
+# Relative paths below (setup/*.sh, git) are relative to the repo.
+cd "$DOTFILES" || exit 1
+# uv, herdr and the pi installer put binaries in ~/.local/bin. A login shell
+# adds it to PATH, but agents and other non-login callers often do not.
+PATH="$HOME/.local/bin:$PATH"
 FAIL=0
 WARN=0
 
@@ -39,6 +44,17 @@ for d in "$HOME/.claude/skills" "$HOME/.agents/skills" "$HOME/.pi/agent/skills";
   done < <(find "$d" -maxdepth 1 -type l ! -exec test -e {} \; -print 2>/dev/null)
 done
 [ "$dangling" -eq 0 ] && ok "none in ~/.claude/skills, ~/.agents/skills, ~/.pi/agent/skills"
+# A link to a repo file that was removed or renamed. install.sh --check sees
+# only the files that exist, so scan the directories that hold our links.
+stale=0
+while IFS= read -r l; do
+  t="$(readlink "$l")"
+  case "$t" in
+    "$DOTFILES"/home/*) [ -e "$t" ] || { fail "~/${l#"$HOME"/} -> $t (repo file gone; delete the link)"; stale=1; } ;;
+  esac
+done < <(git ls-files home | sed -e 's|^home/||' -e 's|[^/]*$||' | sort -u |
+         while IFS= read -r d; do find "$HOME${d:+/${d%/}}" -maxdepth 1 -type l 2>/dev/null; done)
+[ "$stale" -eq 0 ] && ok "no links to removed repo files"
 
 # --- Things .zshrc sources or runs without guards (missing = broken shell) ---
 section "Shell prerequisites"
@@ -99,7 +115,8 @@ if have jq && [ -f "$PI_SETTINGS" ]; then
     [ -z "$pkg" ] && continue
     case "$pkg" in
       npm:*)
-        name="${pkg#npm:}"; name="${name%@[0-9]*}"
+        # Drop any @version or @tag, but keep the @ that starts a scope.
+        name="${pkg#npm:}"; rest="${name:1}"; name="${name:0:1}${rest%%@*}"
         dir="$HOME/.pi/agent/npm/node_modules/$name" ;;
       https://github.com/*|git:github.com/*)
         repo="${pkg#https://github.com/}"; repo="${repo#git:github.com/}"; repo="${repo%.git}"; repo="${repo%@*}"
@@ -157,10 +174,10 @@ fi
 
 # --- Config sanity -----------------------------------------------------------
 section "Config"
-for f in .zshrc .zprofile; do
+for f in .zshenv .zshrc .zprofile; do
   zsh -n "$DOTFILES/home/$f" 2>/dev/null && ok "zsh syntax: $f" || fail "zsh syntax error in home/$f"
 done
-for f in install.sh setup/*.sh; do
+for f in install.sh doctor.sh setup/*.sh; do
   bash -n "$DOTFILES/$f" && ok "bash syntax: $f" || fail "syntax error in $f"
 done
 # Machine-specific paths make tracked settings non-portable. herdr regenerates its
@@ -173,7 +190,7 @@ for f in home/.claude/settings.json home/.pi/agent/settings.json; do
   fi
 done
 # Installers (Codex, Antigravity) append PATH lines to the shell files, often with an absolute path.
-for f in home/.zshrc home/.zprofile; do
+for f in home/.zshenv home/.zshrc home/.zprofile; do
   if grep -q '/Users/' "$DOTFILES/$f"; then
     warn "hardcoded /Users/ path in $f (use \$HOME). An installer probably appended it: review it, then dedupe or fix it"
   else
@@ -203,7 +220,6 @@ fi
 
 # --- Repo hygiene (this repo is public) ---------------------------------------
 section "Repo"
-cd "$DOTFILES" || exit 1
 if git grep -nIE '(ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|sk-[A-Za-z0-9_-]{20,}|AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY)' >/dev/null 2>&1; then
   fail "possible secret in a tracked file (run: git grep -nIE 'ghp_|sk-|AKIA|PRIVATE KEY')"
 else
