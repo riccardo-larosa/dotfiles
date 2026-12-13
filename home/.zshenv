@@ -3,3 +3,5 @@
 typeset -U path PATH
 [[ -d /opt/homebrew/bin ]] && path=(/opt/homebrew/bin /opt/homebrew/sbin $path)
 path=("$HOME/.local/bin" $path)
+# Machine-only settings, such as work paths, stay out of this public repo.
+[[ -r ~/.zshenv.local ]] && source ~/.zshenv.local
