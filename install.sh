@@ -48,19 +48,33 @@ link() {
     return
   fi
 
-  mkdir -p "$(dirname "$dest")"
+  if ! mkdir -p "$(dirname "$dest")"; then
+    echo "  ✗ $name: cannot create its directory"
+    BAD=$((BAD + 1))
+    return
+  fi
 
-  # If destination exists and isn't already the correct symlink, back it up
+  # Back up anything that is not the correct link. The backup keeps the path
+  # under $HOME, so two files with the same name do not overwrite each other.
+  # If the backup fails, do not link: ln -f would delete the original.
   if [ -e "$dest" ] && [ "$(readlink "$dest")" != "$src" ]; then
-    mkdir -p "$BACKUP_DIR"
-    mv "$dest" "$BACKUP_DIR/"
-    echo "  backed up $name → $BACKUP_DIR/"
+    local backup="$BACKUP_DIR/${dest#"$HOME"/}"
+    if ! mkdir -p "$(dirname "$backup")" || ! mv "$dest" "$backup"; then
+      echo "  ✗ $name: backup failed, not linked"
+      BAD=$((BAD + 1))
+      return
+    fi
+    echo "  backed up $name → $backup"
   fi
 
   # -n: treat an existing symlink-to-dir as a file, so re-runs replace it
   # instead of creating a link inside the target directory.
-  ln -sfn "$src" "$dest"
-  echo "  ✓ $name"
+  if ln -sfn "$src" "$dest"; then
+    echo "  ✓ $name"
+  else
+    echo "  ✗ $name: ln failed"
+    BAD=$((BAD + 1))
+  fi
 }
 
 if [ "$CHECK" -eq 1 ]; then
@@ -77,14 +91,16 @@ echo ""
 # tracked file (herdr config.toml, pi and Claude settings.json, .skill-lock.json)
 # write through its link, so commit those diffs.
 # Two groups are not a plain mirror and have their own blocks below.
+# git lists the files: tracked ones, and new ones that .gitignore allows. So
+# ignored files (*.local, settings.local.json, __pycache__, swap files) never get linked.
 echo "Dotfiles (home/ -> ~):"
-while IFS= read -r -d '' src; do
-  rel="${src#"$DOTFILES"/home/}"
-  case "$rel" in
-    .agents/skills/*|.DS_Store|*/.DS_Store) continue ;;
-  esac
-  link "$src" "$HOME/$rel"
-done < <(find "$DOTFILES/home" -type f -print0 | sort -z)
+while IFS= read -r -d '' path; do
+  rel="${path#home/}"
+  case "$rel" in .agents/skills/*) continue ;; esac
+  # A tracked file that was deleted but not yet committed.
+  [ -f "$DOTFILES/$path" ] || continue
+  link "$DOTFILES/$path" "$HOME/$rel"
+done < <(git -C "$DOTFILES" ls-files -z --cached --others --exclude-standard -- home | sort -zu)
 
 # Shared agent instructions. The loop above links ~/.agents/instructions.md.
 # pi and Codex read a global AGENTS.md from their own directories, so they get
@@ -114,5 +130,9 @@ if [ "$CHECK" -eq 1 ]; then
   fi
   echo "All links OK."
   exit 0
+fi
+if [ "$BAD" -gt 0 ]; then
+  echo "$BAD link(s) failed. Fix the errors above, then run ./install.sh again."
+  exit 1
 fi
 echo "Done! Restart your shell or run: source ~/.zshrc"

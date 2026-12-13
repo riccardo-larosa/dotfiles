@@ -10,6 +10,9 @@
 *.local
 !*.local.example
 
+# Python bytecode (usage-aggregator.py)
+__pycache__/
+
 # Editor/backup noise
 *.swp
 *~
