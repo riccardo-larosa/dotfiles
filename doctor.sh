@@ -82,7 +82,7 @@ if [ -s "$HOME/.nvm/alias/default" ]; then
     fail "nvm default '$nvm_def' matches no folder in ~/.nvm/versions/node (.zshrc puts its bin on PATH). Run: nvm alias default <installed version>"
   fi
 fi
-have cursor && ok "cursor (EDITOR)" || warn "cursor not on PATH but EDITOR=cursor"
+have code && ok "code (EDITOR)" || warn "code not on PATH but EDITOR=\"code --wait\""
 
 # --- Packages ----------------------------------------------------------------
 section "Packages"
