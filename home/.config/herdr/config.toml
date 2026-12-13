@@ -16,6 +16,7 @@ tab_bar_right = [
 # would never rename that tab. radar also needs a [ui] table to attach its tab-bar block to.
 prompt_new_tab_name = false
 
+status_indicators = "symbols"
 [theme]
 # radar picks its dark palette from this name, because follow_appearance is off in its config.
 # catppuccin is herdr's default theme, so the look does not change.
@@ -103,3 +104,6 @@ rows = [
   ]
 ]
 # <<< herdr-radar sidebar block
+
+[ui.toast]
+delivery = "herdr"
