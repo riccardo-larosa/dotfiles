@@ -1,6 +1,6 @@
 # dotfiles
 
-My macOS dotfiles: zsh + powerlevel10k, [herdr](https://herdr.dev) for terminal workspaces, Homebrew packages, and coding-agent config. [pi](https://www.npmjs.com/package/@earendil-works/pi-coding-agent) is the primary agent; Claude Code is also configured.
+My macOS dotfiles: zsh + powerlevel10k, [Herdr](https://herdr.dev) (desktop app, optional TUI) for terminal workspaces, Homebrew packages, and coding-agent config. [pi](https://www.npmjs.com/package/@earendil-works/pi-coding-agent) is the primary agent; Claude Code is also configured.
 
 ## Install
 
@@ -15,9 +15,9 @@ The install script symlinks each file under `home/` to the same path under `$HOM
 On a fresh machine, do things in this order:
 
 1. Install Homebrew, then `brew bundle --file=packages/Brewfile`.
-2. Install the rest of the [prerequisites](#prerequisites) (oh-my-zsh, plugins, uv, nvm, herdr, pi).
+2. Install the rest of the [prerequisites](#prerequisites) (oh-my-zsh, plugins, uv, nvm, pi, and the herdr TUI if you use it).
 3. `./install.sh`, then open a new shell.
-4. Restore pi's packages: `pi update --extensions`. Then restore herdr's plugins and agent integrations: `setup/herdr.sh restore`. See [pi](#pi) and [herdr](#herdr).
+4. Restore pi's packages: `pi update --extensions`. Then restore herdr's plugins and agent integrations: `setup/herdr.sh restore`. See [pi](#pi) and [herdr TUI](#herdr-tui-optional). Open Herdr.app once, so it installs herdr-core (see [Herdr app](#herdr-app)).
 5. Restore agent skills with `skills-update`. If `doctor.sh` says Codex doesn't load superpowers, run `/plugins` in `codex` and install it (see [Agent skills](#agent-skills-agents)).
 6. `./doctor.sh` to confirm everything is wired up.
 
@@ -28,7 +28,7 @@ On a fresh machine, do things in this order:
 ./install.sh --check   # just the symlinks
 ```
 
-`doctor.sh` checks that every link points into the repo (and flags files that replaced a link, which is how a tool rewriting a linked config file shows up), looks for dangling skill links, confirms the things `.zshrc` sources unguarded exist, runs each `setup/<tool>.sh check` (today only herdr: on PATH, `herdr config check`, agent integrations, plugins against `packages/herdr-plugins`, and the plugins behind your keybindings), checks pi's packages on disk, runs `brew bundle check`, validates the JSON and shell syntax, warns about hardcoded `/Users/` paths in the shell files and agent settings, and scans tracked files for secrets and credential or local-only files. It prints failures (`✗`, exit 1) and warnings (`!`, exit 0). It writes nothing, apart from Homebrew's own cache.
+`doctor.sh` checks that every link points into the repo (and flags files that replaced a link, which is how a tool rewriting a linked config file shows up), looks for dangling skill links, confirms the things `.zshrc` sources unguarded exist, warns if `herdr-app` or `hc` is missing, runs each `setup/<tool>.sh check` (today only herdr: on PATH, `herdr config check`, agent integrations, plugins against `packages/herdr-plugins`, and the plugins behind your keybindings), checks pi's packages on disk, runs `brew bundle check`, validates the JSON and shell syntax, warns about hardcoded `/Users/` paths in the shell files and agent settings, and scans tracked files for secrets and credential or local-only files. It prints failures (`✗`, exit 1) and warnings (`!`, exit 0). It writes nothing, apart from Homebrew's own cache.
 
 It checks every file under `home/`, so a new file is checked as soon as you add it.
 
@@ -42,7 +42,7 @@ It checks every file under `home/`, so a new file is checked as soon as you add 
 - [zsh-syntax-highlighting](https://github.com/zsh-users/zsh-syntax-highlighting/blob/master/INSTALL.md)
 - [uv](https://docs.astral.sh/uv/getting-started/installation/) (Python)
 - [nvm](https://github.com/nvm-sh/nvm#installing-and-updating) (Node)
-- [herdr](https://herdr.dev) — `curl -fsSL https://herdr.dev/install.sh | sh` (or `brew install herdr`). This machine uses the installer, which puts the binary in `~/.local/bin` and self-updates with `herdr update`. Use one method only: `~/.local/bin` comes before Homebrew on PATH, so the installer copy would shadow a brew one
+- herdr TUI (optional, see [herdr TUI](#herdr-tui-optional)) — `curl -fsSL https://herdr.dev/install.sh | sh` (or `brew install herdr`). This machine uses the installer, which puts the binary in `~/.local/bin` and self-updates with `herdr update`. Use one method only: `~/.local/bin` comes before Homebrew on PATH, so the installer copy would shadow a brew one
 - pi — `npm i -g @earendil-works/pi-coding-agent` (needs Node; installs under the active nvm version)
 - `jq` (used by `home/.claude/statusline-command.sh`, `doctor.sh` and skill restore). macOS 15+ ships one; on older macOS run `brew install jq`
 
@@ -78,15 +78,37 @@ Config and installation stay apart. `home/` holds config. `packages/` lists what
 | `.p10k.zsh` | Powerlevel10k theme config |
 | `.aliases` | Shared aliases (navigation, git, ls, etc.) |
 | `.functions` | Shell functions (`cdf` cd to Finder window, `skills-update` install or update agent skills) |
-| `.config/herdr/` | herdr config (see [herdr](#herdr)) |
-| `.config/ghostty/config` | Ghostty config, including radar's `font-codepoint-map` block (see [herdr](#herdr)) |
+| `.config/herdr/` | herdr config (see [herdr TUI](#herdr-tui-optional)) |
+| `.config/ghostty/config` | Ghostty config, including radar's `font-codepoint-map` block (see [herdr TUI](#herdr-tui-optional)) |
 | `.pi/agent/` | pi settings and local extensions (see [pi](#pi)) |
 | `.agents/` | Shared agent instructions (`instructions.md`), the skills manifest `.skill-lock.json`, and our own skills in `skills/` (see below) |
 | `.claude/` | Claude Code config (secondary, see below) |
 
-## herdr
+## Herdr app
 
-[herdr](https://herdr.dev) is the terminal workspace manager for the agents (workspaces, tabs, panes, agent state). It replaces tmux.
+Herdr.app is the desktop app. herdr-core (`hc`) runs its terminals and agents, and keeps them running when the window closes.
+
+- **Install.** `brew bundle` installs Herdr.app from the `herdr-app` cask. On first launch, the app installs herdr-core into `~/.local/share/herdr-core`. The app also links `herdr-app` into `~/.local/bin`, and herdr-core links `hc` there. If Herdr.app came from a download, `brew install --cask --adopt herdr-app` gives it to Homebrew.
+- **Update.** The app updates itself (Settings > Updates). The cask is marked as self-updating, so `brew upgrade` skips it. Update herdr-core with `hc update`, or when the app offers it.
+- **Check.** `doctor.sh` warns when `herdr-app` or `hc` is not on PATH.
+
+Each program reads its own config:
+
+| Program | Reads | In this repo |
+|---|---|---|
+| herdr TUI | `~/.config/herdr/config.toml` | `home/.config/herdr/config.toml` (see [herdr TUI](#herdr-tui-optional)) |
+| Herdr.app | `~/.config/herdr-app/` (`settings.json`, `keys.json`, `layouts/`, `mods/`) | not tracked |
+| herdr-core | `~/.config/herdr-core/config.toml`, if it exists | not tracked (none on this machine, so defaults apply) |
+
+The app does not read the TUI's `config.toml`. TUI plugins, keybindings and theme do not apply in the app.
+
+`~/.config/herdr-app/settings.json` (zoom, appearance, fonts) is not tracked. The app saves a file to a temporary file and renames it over the old one. `view.json`, `window.json` and `shared.json` get a new inode at each save. A rename replaces a symlink with a regular file, so a link would not survive. On a new machine, set zoom and appearance in Settings.
+
+**Agents.** In an app terminal, `HC_TERMINAL_ID` is set and `HERDR_ENV` is not. Agents use the `herdr-app` skill (`home/.agents/skills/herdr-app/`), not the `herdr` skill. `herdr-app --skill` and `hc --skill` print the full manuals.
+
+## herdr TUI (optional)
+
+The herdr TUI is the terminal version of Herdr (workspaces, tabs, panes, agent state). It replaced tmux. You need this section only if you use the TUI. Herdr.app does not use any of it.
 
 herdr keeps config and installation apart, and so does this repo.
 
@@ -219,7 +241,7 @@ Each agent updates its own copy. `doctor.sh` checks all three and warns if super
 
 Secondary to pi. `install.sh` links `settings.json`, `CLAUDE.md` (imports the [shared instructions](#agent-instructions-homeagentsinstructionsmd)), `statusline-command.sh` and `usage-aggregator.py` from `home/.claude/` into `~/.claude`. Skills come from `~/.agents/skills` (see [Agent skills](#agent-skills-agents)).
 
-Not tracked: history, sessions, telemetry, caches, installed plugins (re-installed from `enabledPlugins` in `settings.json`), `hooks/herdr-agent-state.sh` (herdr overwrites it; reinstall with `setup/herdr.sh restore`, see [herdr](#herdr)), and `skills/synced/`. Claude Code keeps your claude.ai account skills there and rewrites the folder on sync, so they stay Claude-only.
+Not tracked: history, sessions, telemetry, caches, installed plugins (re-installed from `enabledPlugins` in `settings.json`), `hooks/herdr-agent-state.sh` (herdr overwrites it; reinstall with `setup/herdr.sh restore`, see [herdr TUI](#herdr-tui-optional)), and `skills/synced/`. Claude Code keeps your claude.ai account skills there and rewrites the folder on sync, so they stay Claude-only.
 
 `home/.claude/settings.json` has no machine-specific paths. The herdr hook and the statusline command use `$HOME` (both run through a shell).
 

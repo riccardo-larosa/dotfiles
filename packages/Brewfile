@@ -20,6 +20,7 @@ brew "node@24", link: true
 brew "pnpm"
 
 # --- Casks ---
+cask "herdr-app"   # Herdr.app. It installs herdr-core (hc) on first launch and updates itself
 cask "ngrok"
 cask "swiftbar"
 

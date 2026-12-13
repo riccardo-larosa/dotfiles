@@ -1,6 +1,6 @@
 # DOTFILES
 
-macOS dev environment: zsh + oh-my-zsh + powerlevel10k, herdr (replaces tmux), Homebrew, and coding-agent config.
+macOS dev environment: zsh + oh-my-zsh + powerlevel10k, Herdr (desktop app + herdr-core; the herdr TUI is optional and replaced tmux), Homebrew, and coding-agent config.
 **pi is the primary agent**; Claude Code is also configured (secondary).
 Config lives under `home/`, a mirror of `$HOME`. `install.sh` symlinks each file (no Stow yet).
 
@@ -40,7 +40,8 @@ dotfiles/
 | Restore or update agent skills | `skills-update [name...]` (in `home/.functions`), then commit the lock diff |
 | Superpowers | One plugin per agent, never the lock: Claude `enabledPlugins`, pi package in `home/.pi/agent/settings.json`, Codex `/plugins` (not `codex plugin add`, which Codex ignores) |
 | Global agent instructions (writing rules: unslop + STE100) | `home/.agents/instructions.md` only. pi and Codex load it as their global AGENTS.md; `home/.claude/CLAUDE.md` imports it |
-| herdr config | `home/.config/herdr/config.toml` (herdr writes it through the symlink; validate with `herdr config check`) |
+| Herdr app and herdr-core | Install: `cask "herdr-app"` in `packages/Brewfile`; the app installs herdr-core (`hc`) on first launch. Config in `~/.config/herdr-app/` is not tracked (see ANTI-PATTERNS). Agents in the app use the `herdr-app` skill. See README "Herdr app" |
+| herdr config (TUI) | `home/.config/herdr/config.toml` (herdr writes it through the symlink; validate with `herdr config check`) |
 | Add a herdr plugin | `herdr plugin install owner/repo`, then add `owner/repo[/subdir]` to `packages/herdr-plugins` (`doctor.sh` warns on drift) |
 | Restore herdr plugins and agent integrations | `setup/herdr.sh restore` (integrations are generated files, never tracked) |
 | herdr plugin config | `home/.config/herdr/plugins/config/<plugin_id>/<file>`, only for files that exist. auto-title reads `home/.config/herdr-auto-title/config.env` instead |
@@ -69,6 +70,7 @@ dotfiles/
 - Letting installers append to `home/.zshrc` or `home/.zprofile` unreviewed. Installers for
   Codex, Antigravity and similar tools add PATH lines, often with an absolute `/Users/` path. Review, dedupe, or move them deliberately. `doctor.sh` warns when one appears.
 - Tracking herdr-generated files: `~/.pi/agent/extensions/herdr-agent-state.ts` and `~/.claude/hooks/herdr-agent-state.sh`. Restore both with `setup/herdr.sh restore`. Do not run `herdr integration install claude`. It adds a second hook entry with an absolute path to the tracked `settings.json`. Only add files to `home/.pi/` and `home/.claude/` that we author or have attributed.
+- Tracking or linking files in `~/.config/herdr-app/`. The app saves by writing a temporary file and renaming it, which replaces a link. Most of the directory is runtime state: `view.json`, `shared.json`, `data/`, `seen.json`, `installed.json`, `window.json`, `windows.json`, `frame/`, `icons/`, `mods/` (shipped), `layouts/.state/`, `telemetry/`, `update-notes*`, `herdr-app.sock`, `AGENTS.md`, `*.d.ts`.
 - Re-adding tmux config. herdr replaced tmux; the old config is in git history (tag `v0.4-pi-first`).
 - Tracking herdr runtime state (`herdr*.sock`, `*.log`, `session.json`, `session-snapshots/`, `release-notes.json`). Only `home/.config/herdr/config.toml` is tracked.
 - Linking a whole directory of `home/` (for example `~/.pi/agent/extensions` or `~/.config/herdr`). Tools write generated files into the same directories, so links are per file. Only our own skill directories are linked as directories.

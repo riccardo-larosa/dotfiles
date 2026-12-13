@@ -105,6 +105,14 @@ for script in "$DOTFILES"/setup/*.sh; do
   done < <("$script" check 2>&1)
 done
 
+# --- Herdr app ----------------------------------------------------------------
+# The desktop app and herdr-core. Both are optional, so a missing one only warns.
+section "Herdr app"
+have herdr-app && ok "herdr-app on PATH" \
+  || warn "herdr-app not on PATH (brew install --cask herdr-app, then open Herdr once)"
+have hc && ok "hc (herdr-core) on PATH" \
+  || warn "hc not on PATH (open Herdr once, or: curl -fsSL https://releases.herdr.dev/core/install.sh | sh)"
+
 # --- pi (primary agent) ------------------------------------------------------
 # Never call `pi list` here: it installs missing packages as a side effect.
 section "pi"
