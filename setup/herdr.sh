@@ -63,6 +63,8 @@ bound_plugin_ids() {
 # ~/.claude/settings.json. Ours is tracked and already has the hook entry, written with
 # $HOME. herdr does not recognise that form, so it adds a second entry with an absolute
 # path: Claude then runs the hook twice, and the tracked file gets a /Users/ path.
+# restore finds our entry by the script name. The entry runs the script only if it
+# exists, so a machine with only the Herdr app starts Claude without a hook error.
 # herdr's own script is portable, so generate it in a scratch HOME and copy that one file.
 install_claude_hook_script() {
   local tmp rc=1
