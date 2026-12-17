@@ -18,9 +18,9 @@
     "anthropic/claude-fable-5-2",
     "google/gemini-4-neon",
     "openai-codex/gpt-6.3-astra",
-    "openrouter/deepseek/deepseek-v4.1-flash"
+    "vercel-ai-gateway/deepseek/deepseek-v4.1-flash"
   ],
-  "defaultThinkingLevel": "xhigh",
+  "defaultThinkingLevel": "medium",
   "extensionChangelogVersions": {
     "{\"source\":\"https://github.com/davebcn87/pi-autoresearch\",\"scope\":\"user\"}": "2.4.0"
   }
