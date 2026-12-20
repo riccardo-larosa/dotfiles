@@ -3,7 +3,8 @@
   "packages": [
     "npm:@plannotator/pi-extension",
     "https://github.com/davebcn87/pi-autoresearch",
-    "git:github.com/obra/superpowers"
+    "git:github.com/obra/superpowers",
+    "npm:@pots/pi-agy@0.1.3"
   ],
   "defaultProvider": "anthropic",
   "defaultModel": "claude-opus-5-5",
@@ -22,6 +23,7 @@
   ],
   "defaultThinkingLevel": "medium",
   "extensionChangelogVersions": {
-    "{\"source\":\"https://github.com/davebcn87/pi-autoresearch\",\"scope\":\"user\"}": "2.4.0"
+    "{\"source\":\"https://github.com/davebcn87/pi-autoresearch\",\"scope\":\"user\"}": "2.4.0",
+    "{\"source\":\"npm:@pots/pi-agy@0.1.3\",\"scope\":\"user\"}": "0.1.3"
   }
 }
