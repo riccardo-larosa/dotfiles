@@ -40,11 +40,30 @@ It runs these steps in order:
 
 It skips a step when its tool is not installed. A failed step does not stop the run. At the end it prints which steps passed, failed or were skipped, and it returns non-zero if a step failed.
 
-## Always-on MacBook (optional)
+## Power settings (optional)
 
-These steps make a MacBook run like a Mac mini: it stays awake with the lid closed, and it holds the battery at 80%. They change system settings, so `install.sh` does not run them. Run them by hand on that machine only. Keep the machine on its charger.
+Two machines use these settings, for two different reasons: a laptop you carry around, and a laptop that stays on a desk like a Mac mini. They change system settings, so `install.sh` does not run them. Run them by hand, on that machine only.
 
-### Stay awake
+### A laptop you carry around
+
+The machine stays awake while the lid is open, on battery or on the charger. Closing the lid puts it to sleep, so a bag stays safe.
+
+```bash
+sudo pmset -a sleep 0          # no idle sleep, on battery or on the charger
+sudo pmset -a disablesleep 0   # the lid still sleeps the machine
+sudo pmset -a displaysleep 2   # the screen still turns off
+sudo pmset -a womp 1           # wake on network access
+sudo pmset -a tcpkeepalive 1   # keep network connections alive
+pmset -g | grep -E '^ *sleep|SleepDisabled'
+```
+
+With the lid open, `sleep 0` keeps the machine running until the battery is empty. Leave `disablesleep` at 0: with it on, a closed lid no longer sleeps the machine. The screen turning off does not drop a shell, because only system sleep does.
+
+To undo, run `sudo pmset -a sleep 1`.
+
+### A laptop used like a Mac mini
+
+The machine stays awake with the lid closed, so a shell, an agent or a scheduled job stays reachable while the machine sits on a shelf. Keep this machine on its charger.
 
 ```bash
 sudo pmset -a disablesleep 1      # never sleep, also with the lid closed
@@ -55,11 +74,13 @@ sudo pmset -a tcpkeepalive 1      # keep network connections alive
 pmset -g | grep -E 'SleepDisabled|sleep'
 ```
 
-With `disablesleep` on, the MacBook also stays awake on battery. To undo, run `sudo pmset -a disablesleep 0` and `sudo pmset -c sleep 1`.
+`disablesleep 1` also keeps the machine awake on battery. Never carry a machine in this state: a closed bag has nowhere for the heat to go.
+
+To undo, run `sudo pmset -a disablesleep 0` and `sudo pmset -c sleep 1`.
 
 ### Hold the battery at 80%
 
-macOS has no fixed charge limit. Optimized Battery Charging holds 80% only when it predicts that you unplug. [batt](https://github.com/charlie0129/batt) sets a fixed limit. It needs Apple silicon.
+This one belongs to the machine that acts as a Mac mini: it spends its life on the charger. macOS has no fixed charge limit. Optimized Battery Charging holds 80% only when it predicts that you unplug. [batt](https://github.com/charlie0129/batt) sets a fixed limit. It needs Apple silicon.
 
 Do not run `sudo brew services start batt`. That runs Homebrew as root. The Homebrew build of batt also refuses `batt install`. Instead, install the service file that Homebrew generates:
 
