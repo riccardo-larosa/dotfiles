@@ -70,47 +70,30 @@ Every worker that you start follows these rules:
 - Start it with `hc run --bg`. Only `hc run` makes the worker your child. `tab.new`, `pane.split` and `terminal.open` start a terminal with no parent. Then `hc wait --children` does not see it, and nothing tells you when it is blocked.
 - Put it in the tab called `workers` in your own space.
 - Give it a `--name` that says what it does, for example `fix-login-test` or `review-api-docs`. Do not use `worker1` or `w2`. A name has 1 to 32 characters from `a-z 0-9 - _`. It is unique among live terminals.
-- Arrange the `workers` tab as a grid:
+- Arrange the `workers` tab as a grid with 2 columns. Add rows as workers start: 2x1, 2x2, 2x3, 2x4 and so on.
 
-| Workers | Grid |
-|---|---|
-| 1 | One pane |
-| 2 | 2 columns, 1 row |
-| 3 or 4 | 2 columns, 2 rows |
-| 5 or 6 | 3 columns, 2 rows |
-| 7 or more | More columns, 2 rows |
-
-The `herdr.space` and `herdr.tab` labels add each worker as a new column. Four labelled workers make four tall columns. Use the labels for the top row only. Start each bottom-row worker hidden, with no labels. Then put it under a top-row worker with `terminal.keep`.
+Start each worker with the bundled script. It does all four rules:
 
 ```bash
-LEAD=$HC_TERMINAL_ID
-SPACE=$(herdr-app ls | jq -r --arg t "$LEAD" '.spaces[] | select(any(.tabs[].terminals[]; .terminal == $t)) | .id')
-tab_id() { herdr-app ls | jq -r --arg s "$SPACE" '.spaces[] | select(.id == $s) | .tabs[] | select(.name == "workers") | .id' | head -1; }
-REPORT="Report with: hc send $LEAD \"<result or blocker>\" when you are done or stuck."
-
-# Top row. With no workers tab yet, the app makes a new tab for the first worker.
-TAB=$(tab_id)
-TOP1=$(hc run --bg --json --name fix-login-test --label herdr.space=$SPACE ${TAB:+--label herdr.tab=$TAB} \
-  pi "Fix the failing login test in tests/auth. $REPORT" | jq -r .address)
-sleep 2
-if [ -z "$TAB" ]; then
-  NEW=$(herdr-app ls | jq -r --arg t "$TOP1" '.spaces[].tabs[] | select(any(.terminals[]; .terminal == $t)) | .id')
-  herdr-app do tab.rename --id "$NEW" --name workers
-  TAB=$NEW
-fi
-TOP2=$(hc run --bg --json --name review-api-docs --label herdr.space=$SPACE --label herdr.tab=$TAB \
-  pi "Review docs/api.md against src/api. $REPORT" | jq -r .address)
-
-# Bottom row. Start hidden, then keep it under a top-row worker.
-BOT=$(hc run --bg --json --name update-changelog pi "Add the 2.4 entries to CHANGELOG.md. $REPORT" | jq -r .address)
-herdr-app do pane.focus --terminal "$TOP1"
-until herdr-app do terminal.keep --terminal "$BOT" --place down | jq -e '.error == null' >/dev/null; do sleep 1; done
-herdr-app do pane.focus --terminal "$LEAD"   # give the person's view back
+bash ~/.agents/skills/herdr-app/scripts/start-worker.sh fix-login-test pi "Fix the failing login test in tests/auth."
+bash ~/.agents/skills/herdr-app/scripts/start-worker.sh review-api-docs claude "Review docs/api.md against src/api."
+bash ~/.agents/skills/herdr-app/scripts/start-worker.sh update-changelog agy "Add the 2.4 entries to CHANGELOG.md."
 ```
 
-`terminal.keep` puts the new pane beside the focused pane. That moves the person's view to the `workers` tab, so focus the lead again when you finish. The app needs about a second to see a new terminal. Until then, `terminal.keep` returns `no running terminal`, and the loop tries again.
+The arguments are the name, the agent and the task. The agent is `pi`, `claude`, `codex` or `agy`. The task is the job only: the script adds the report line with your address. It prints the worker's address, name and tab.
 
-To add a worker to a full grid, use the grid table for the new count. Add a top-row worker with the labels to get a new column. Then put the next workers under the top-row panes that have nothing below them.
+Run one call at a time. Two calls at once race for the same grid cell.
+
+The script works like this:
+
+- **First worker.** It has no `workers` tab yet. A `herdr.space` label makes the app open a new tab, and the script names it `workers`.
+- **Each next worker.** It starts hidden, with no labels. Worker 2 goes to the right of worker 1. Worker n goes under worker n-2. The script uses `terminal.keep`, which puts a terminal beside the focused pane.
+- **Focus.** The script focuses the pane above the new cell and checks that focus. Then it checks that the new pane is in the `workers` tab. If the pane is in the wrong tab, the script parks it and tries again. At the end, the script focuses the lead again.
+- **Existing tab.** It reads the grid from `herdr-app ls` on every call, so it also adds workers to a `workers` tab that is already open.
+
+Labels on every worker give one row of tall columns, so the script uses a label for the first worker only.
+
+The script does not set pane sizes. Each split halves a pane, so a 2x3 grid has a top row that is twice as high as the rows below it. The second column is also narrower. No command reports pane sizes in pixels, so `pane.resize` cannot even them out. The person drags the borders if needed.
 
 A worker can report only when its task says where to report. Put the report line in every task:
 
@@ -127,7 +110,7 @@ Wait for the workers with one call. It returns when every child is done, or when
 hc wait --children all
 ```
 
-Put the first task in `hc run`. A send to an agent that is still starting can get lost. Check `first_message.sent` in the reply.
+Put the first task in `hc run`. A send to an agent that is still starting can get lost. With a template, check `first_message.sent` in the reply.
 
 **When you are the worker** and a message arrives as `<hc from="t2">...</hc>`, report with `hc send t2 "<result>"` when you finish or get stuck, not only to acknowledge it.
 
@@ -138,8 +121,8 @@ Put the first task in `hc run`. A send to an agent that is still starting can ge
 | Stopping because `HERDR_ENV` is not set | Check `HC_TERMINAL_ID`. If it is set, you are in the app. Use this skill. |
 | Using `herdr tab create` or `herdr agent start` | Those change the TUI, which the person does not see. Use `herdr-app do` and `hc`. |
 | A worker task with no report line | Add `hc send <lead> ...` to the task. |
-| Starting a worker with `tab.new` or `pane.split` | The worker has no parent. Start it with `hc run --bg` and place it as in Lead and workers. |
-| Labels on every worker | The tab becomes one row of tall columns. Use labels for the top row only. |
+| Starting a worker with `tab.new` or `pane.split` | The worker has no parent. Use `scripts/start-worker.sh`. |
+| Labels on every worker | The tab becomes one row of tall columns. Use `scripts/start-worker.sh`. |
 | Names like `worker1` | Name the job: `fix-login-test`. |
 | `pkill -f <pattern>` to stop your own server | The pattern can match the person's processes. Stop by PID, or with `hc kill <t>`. |
 | Closing a pane, tab or space that you did not create | Closing ends the terminals in it. Ask first. |
