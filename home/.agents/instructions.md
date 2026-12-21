@@ -35,7 +35,7 @@ Herdr has a desktop app and a TUI. They use different commands and different ter
 
 The lead pane is the daily driver. It orchestrates every worker, and the person interacts only with it.
 
-- Put workers in a 2x2 grid in the workers tab. Never a row of 3 columns for 3 workers. Past 4 workers, more columns are allowed.
+- In the desktop app, start every worker with `hc run`, in the `workers` tab, with a name that says what it does. Use a grid of 2x1, 2x2 or 3x2 (columns by rows). The `herdr-app` skill has the commands.
 - Every worker task ends with a report line that names the lead address, for example `Report with: hc send t1 "<result or blocker>" when you are done or stuck.` A worker cannot read the lead's `$HC_TERMINAL_ID`, so the address is literal.
 - Only three things are worth a message from a worker: it is done, it is blocked, or it has a question. A question comes to the lead at once, never to the person, and never parked in a file.
 - A worker writes its full answer to a file and sends the lead the path plus at most five lines of what matters. No progress updates, and no restating what the file already says.
