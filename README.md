@@ -76,7 +76,17 @@ pmset -g | grep -E 'SleepDisabled|sleep'
 
 `disablesleep 1` also keeps the machine awake on battery. Never carry a machine in this state: a closed bag has nowhere for the heat to go.
 
-To undo, run `sudo pmset -a disablesleep 0` and `sudo pmset -c sleep 1`.
+To keep the Mac awake with the lid closed only on AC power, install the `local.ac-keep-awake` LaunchDaemon instead:
+
+```bash
+sudo pmset -b sleep 5 displaysleep 5
+sudo pmset -c sleep 0 displaysleep 10
+sudo setup/ac-keep-awake.sh install
+```
+
+It checks `pmset -g ps` every 10 seconds as root. On AC power it sets `disablesleep 1`. On battery it sets `disablesleep 0`, so the machine sleeps after 5 minutes or when you close the lid. To remove it, run `sudo setup/ac-keep-awake.sh uninstall`.
+
+To undo the manual settings, run `sudo pmset -a disablesleep 0` and `sudo pmset -c sleep 1`.
 
 ### Hold the battery at 80%
 
