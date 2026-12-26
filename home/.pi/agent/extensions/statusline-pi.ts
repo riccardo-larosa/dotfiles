@@ -1,12 +1,16 @@
 /**
  * statusline-pi — custom footer extension
  *
- * Segments (left → right, separated by │):
- *   dir  │  branch [changed]  │  context remaining (zone)  │  tok/s  │  $cost  │  🔧 tools  │  ⏱ idle  │  model [thinking]
+ * Line 1, this session:
+ *   dir  branch ↑unpushed [changed] │ context │ $session · today $all │ 🔧 tools │ ⏱ idle
+ * Line 2, the model:
+ *   model [thinking] · tok/s │ account · login or API │ plan usage
+ *
+ * context-status.ts provides the context and account-status.ts provides the account and the plan usage.
  *
  * Additions over the original luongnv89/pi-extensions version:
- *   1. Cost tracking  — cumulative session cost from assistant usage
- *   2. Tool call counter — count of tool executions this session
+ *   1. Cost tracking  — this session's cost, rebuilt from its history, plus today's cost across all saved sessions
+ *   2. Tool call counter — tool results in this session, rebuilt from its history
  *   3. Idle timer — "1m ago" style time-since-last-response ticker
  */
 
@@ -14,6 +18,8 @@ import type { AssistantMessage } from "@earendil-works/pi-ai";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { truncateToWidth, visibleWidth } from "@earendil-works/pi-tui";
 import { execFileSync } from "node:child_process";
+import { open, readdir, stat } from "node:fs/promises";
+import { homedir } from "node:os";
 import * as path from "node:path";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -21,6 +27,8 @@ import * as path from "node:path";
 interface GitInfo {
 	branch?: string;
 	changedFiles: number;
+	/** Commits that are not on the upstream branch. 0 when there is no upstream. */
+	unpushed: number;
 }
 
 interface ResponseSpeedAggregate {
@@ -47,6 +55,10 @@ interface ResponseSpeedInfo {
 
 const GIT_REFRESH_MS = 5_000;
 const SPEED_RENDER_THROTTLE_MS = 250;
+/** Status keys of context-status.ts and account-status.ts. */
+const CONTEXT_STATUS = "context-status";
+const ACCOUNT_STATUS = "account-status";
+const TODAY_REFRESH_MS = 60_000;
 const IDLE_TICK_MS = 10_000; // redraw every 10s when idle
 
 // ─── Extension ────────────────────────────────────────────────────────────────
@@ -55,7 +67,7 @@ export default function statuslinePiExtension(pi: ExtensionAPI) {
 	let enabled = true;
 
 	// Git state
-	let gitInfo: GitInfo = { changedFiles: 0 };
+	let gitInfo: GitInfo = { changedFiles: 0, unpushed: 0 };
 	let lastGitRefresh = 0;
 
 	// Response speed tracking
@@ -67,6 +79,9 @@ export default function statuslinePiExtension(pi: ExtensionAPI) {
 
 	// === Feature 1: cost tracking ===
 	let sessionCost = 0; // cumulative USD
+	const todaySpend = createTodaySpend();
+	let todayCost: number | undefined;
+	let todayTimer: ReturnType<typeof setInterval> | undefined;
 
 	// === Feature 2: tool call counter ===
 	let toolCallCount = 0;
@@ -208,6 +223,15 @@ export default function statuslinePiExtension(pi: ExtensionAPI) {
 
 		refreshGit(ctx.cwd, true);
 
+		// A reload or a resume starts this extension again, so count from the session's history.
+		sessionCost = 0;
+		toolCallCount = 0;
+		for (const entry of ctx.sessionManager.getEntries()) {
+			if (entry.type !== "message") continue;
+			if (entry.message.role === "assistant") sessionCost += entry.message.usage?.cost?.total ?? 0;
+			else if (entry.message.role === "toolResult") toolCallCount++;
+		}
+
 		ctx.ui.setFooter((tui, theme, footerData) => {
 			const unsubBranch = footerData.onBranchChange(() => {
 				refreshGit(ctx.cwd, true);
@@ -225,43 +249,33 @@ export default function statuslinePiExtension(pi: ExtensionAPI) {
 					tui.requestRender();
 				},
 				render(width: number): string[] {
-					const usage = getUsage(ctx);
-					const zone = getZone(usage.usedRatio, usage.contextWindow);
 					const dir = path.basename(ctx.cwd) || ctx.cwd;
 					const branch = gitInfo.branch ?? footerData.getGitBranch?.() ?? "no-git";
 
-					const segments: string[] = [
-						// dir
-						theme.fg("mdLink", dir),
-
-						// git: branch [N]
-						formatGitSection(theme, branch, gitInfo.changedFiles),
-
-						// context: remaining tokens + zone
-						formatContextSection(theme, usage, zone),
-
-						// tok/s speed
-						formatSpeedSection(theme, responseSpeed),
-
-						// === Feature 1: cost ===
-						formatCostSection(theme, sessionCost),
-
-						// === Feature 2: tool counter ===
-						formatToolCount(theme, toolCallCount),
-
-						// === Feature 3: idle timer ===
-						formatIdleSection(theme, lastResponseEndMs),
-
-						// model + thinking level
-						formatModelName(ctx, pi, theme),
-					].filter((s): s is string => Boolean(s));
+					const statuses = new Map(footerData.getExtensionStatuses?.() ?? []);
+					const context = statuses.get(CONTEXT_STATUS);
+					const account = statuses.get(ACCOUNT_STATUS);
+					statuses.delete(CONTEXT_STATUS);
+					statuses.delete(ACCOUNT_STATUS);
 
 					const sep = theme.fg("borderMuted", " │ ");
-					const line = truncateToWidth(segments.join(sep), width);
-					const extStatuses = Array.from(footerData.getExtensionStatuses?.().values() ?? []).map(
-						(s) => truncateToWidth(s, width),
-					);
-					return [line, ...extStatuses];
+					const join = (segments: (string | null | undefined)[]) => segments.filter(Boolean).join(sep);
+
+					const session = join([
+						`${theme.fg("mdLink", dir)}  ${formatGitSection(theme, branch, gitInfo)}`,
+						context,
+						formatCostSection(theme, sessionCost, todayCost),
+						formatToolCount(theme, toolCallCount),
+						formatIdleSection(theme, lastResponseEndMs),
+					]);
+
+					const speed = `${theme.fg("dim", " · ")}${formatSpeedSection(theme, responseSpeed)}`;
+					let model = join([formatModelName(ctx, pi, theme, true) + speed, account]);
+					// Drop the provider first when space is tight, so the plan usage stays visible.
+					if (visibleWidth(model) > width) model = join([formatModelName(ctx, pi, theme, false) + speed, account]);
+
+					// Statuses of other extensions get a line each.
+					return [session, model, ...statuses.values()].map((line) => truncateToWidth(line, width));
 				},
 			};
 		});
@@ -272,6 +286,19 @@ export default function statuslinePiExtension(pi: ExtensionAPI) {
 			refreshGit(ctx.cwd);
 			requestRender();
 		}, GIT_REFRESH_MS);
+
+		// Today's cost across all sessions
+		const refreshToday = async () => {
+			try {
+				todayCost = await todaySpend();
+				requestRender();
+			} catch {
+				// Keep the last value. The next tick tries again.
+			}
+		};
+		if (todayTimer) clearInterval(todayTimer);
+		todayTimer = setInterval(() => void refreshToday(), TODAY_REFRESH_MS);
+		void refreshToday();
 
 		// === Feature 3: idle timer ===
 		if (idleTimer) clearInterval(idleTimer);
@@ -288,6 +315,8 @@ export default function statuslinePiExtension(pi: ExtensionAPI) {
 	function cleanup(): void {
 		if (gitRefreshTimer) clearInterval(gitRefreshTimer);
 		if (idleTimer) clearInterval(idleTimer);
+		if (todayTimer) clearInterval(todayTimer);
+		todayTimer = undefined;
 		gitRefreshTimer = undefined;
 		idleTimer = undefined;
 		requestRenderFn = undefined;
@@ -323,26 +352,18 @@ export default function statuslinePiExtension(pi: ExtensionAPI) {
 		const porcelain = runGit(cwd, ["status", "--porcelain"]);
 		const changedFiles = porcelain ? porcelain.split("\n").filter((l) => l.trim()).length : 0;
 
-		gitInfo = { branch: branch || undefined, changedFiles };
+		const unpushed = Number(runGit(cwd, ["rev-list", "--count", "@{upstream}..HEAD"])) || 0;
+
+		gitInfo = { branch: branch || undefined, changedFiles, unpushed };
 	}
 }
 
 // ─── Segment formatters ───────────────────────────────────────────────────────
 
-function formatGitSection(theme: ExtensionContext["ui"]["theme"], branch: string, changedFiles: number): string {
-	const branchText = theme.fg("mdLink", branch);
+function formatGitSection(theme: ExtensionContext["ui"]["theme"], branch: string, { changedFiles, unpushed }: GitInfo): string {
+	const branchText = theme.fg("mdLink", branch) + (unpushed > 0 ? theme.fg("warning", ` ↑${unpushed}`) : "");
 	const changesColor = changedFiles > 0 ? "warning" : "dim";
 	return `${branchText} ${theme.fg(changesColor, `[${changedFiles}]`)}`;
-}
-
-function formatContextSection(
-	theme: ExtensionContext["ui"]["theme"],
-	usage: ReturnType<typeof getUsage>,
-	zone: string,
-): string {
-	if (!usage.known) return theme.fg("dim", "? (?%) ?");
-	const color = getZoneColor(zone);
-	return theme.fg(color, `${usage.remainingTokens.toLocaleString()} (${usage.remainingPercent.toFixed(1)}%) ${zone}`);
 }
 
 function formatSpeedSection(theme: ExtensionContext["ui"]["theme"], speed: ResponseSpeedInfo | undefined): string {
@@ -353,18 +374,15 @@ function formatSpeedSection(theme: ExtensionContext["ui"]["theme"], speed: Respo
 }
 
 // === Feature 1: cost segment ===
-function formatCostSection(theme: ExtensionContext["ui"]["theme"], cost: number): string {
-	if (cost === 0) return theme.fg("dim", "$0.000");
-	// colour cheap sessions green, expensive ones orange/red
-	const color = cost < 0.05 ? "success" : cost < 0.25 ? "warning" : "error";
-	return theme.fg(color, `$${cost.toFixed(3)}`);
+function formatCostSection(theme: ExtensionContext["ui"]["theme"], cost: number, today: number | undefined): string {
+	const color = cost < 5 ? "success" : cost < 20 ? "warning" : "error";
+	const session = theme.fg(cost === 0 ? "dim" : color, `$${cost.toFixed(2)}`);
+	return today === undefined ? session : `${session}${theme.fg("dim", ` · today $${today.toFixed(2)}`)}`;
 }
 
 // === Feature 2: tool counter segment ===
 function formatToolCount(theme: ExtensionContext["ui"]["theme"], count: number): string {
-	if (count === 0) return theme.fg("dim", "🔧 0");
-	const color = count < 20 ? "dim" : count < 50 ? "warning" : "error";
-	return theme.fg(color, `🔧 ${count}`);
+	return theme.fg("dim", `🔧 ${count}`);
 }
 
 // === Feature 3: idle time segment ===
@@ -380,59 +398,15 @@ function formatModelName(
 	ctx: ExtensionContext,
 	pi: ExtensionAPI,
 	theme: ExtensionContext["ui"]["theme"],
+	withProvider: boolean,
 ): string {
-	const provider = ctx.model?.provider;
+	const provider = withProvider ? ctx.model?.provider : undefined;
 	const model = ctx.model?.id ? ctx.model.id.replace(/^models\//, "") : "no-model";
 	const supportsReasoning = ctx.model?.reasoning ?? false;
 	const thinking = pi.getThinkingLevel?.() ?? "off";
 	const thinkingDisplay = thinking !== "off" ? thinking : supportsReasoning ? "T" : "–";
 	const modelPart = provider ? `${provider}/${model}` : model;
 	return theme.fg("mdLink", `${modelPart} [${thinkingDisplay}]`);
-}
-
-// ─── Context usage ────────────────────────────────────────────────────────────
-
-function getUsage(ctx: ExtensionContext) {
-	const contextWindow = ctx.model?.contextWindow ?? 0;
-	// pi reports tokens as null after a compaction, until the next response.
-	const tokens = ctx.getContextUsage?.()?.tokens;
-	const known = tokens !== null && tokens !== undefined;
-	const usedTokens = tokens ?? 0;
-	const usedRatio = contextWindow > 0 ? Math.min(1, usedTokens / contextWindow) : 0;
-	const remainingTokens = Math.max(0, contextWindow - usedTokens);
-	const remainingPercent = contextWindow > 0 ? (remainingTokens / contextWindow) * 100 : 0;
-	return { known, contextWindow, usedTokens, usedRatio, remainingTokens, remainingPercent };
-}
-
-function getZone(usedRatio: number, contextWindow: number): string {
-	if (contextWindow >= 500_000) {
-		const used = contextWindow * usedRatio;
-		if (used < 150_000) return "Plan";
-		if (used < 250_000) return "Code";
-		if (used < 400_000) return "Dump";
-		if (used < 450_000) return "ExDump";
-		return "Dead";
-	}
-	if (usedRatio < 0.4) return "Plan";
-	if (usedRatio < 0.7) return "Code";
-	if (usedRatio < 0.75) return "Dump";
-	if (usedRatio < 0.8) return "ExDump";
-	return "Dead";
-}
-
-function getZoneColor(zone: string): "success" | "warning" | "error" | "dim" {
-	switch (zone) {
-		case "Plan":
-		case "Code":
-			return "success";
-		case "Dump":
-			return "warning";
-		case "ExDump":
-		case "Dead":
-			return "error";
-		default:
-			return "dim";
-	}
 }
 
 // ─── Response speed ───────────────────────────────────────────────────────────
@@ -532,4 +506,62 @@ function runGit(cwd: string, args: string[]): string {
 	} catch {
 		return "";
 	}
+}
+
+// ─── Today's cost ─────────────────────────────────────────────────────────────
+
+/**
+ * Returns a function that adds up today's cost, in local time, across every saved session.
+ * Session files only grow, so each call reads only the bytes that are new since the last one.
+ */
+function createTodaySpend(): () => Promise<number> {
+	const root = path.join(process.env.PI_CODING_AGENT_DIR ?? path.join(homedir(), ".pi", "agent"), "sessions");
+	let day = 0;
+	let total = 0;
+	let offsets = new Map<string, number>();
+	let seen = new Set<string>(); // A forked session copies entries, so count each one once.
+	let running: Promise<number> | undefined;
+
+	async function scan(): Promise<number> {
+		const midnight = new Date().setHours(0, 0, 0, 0);
+		if (midnight !== day) {
+			day = midnight;
+			total = 0;
+			offsets = new Map();
+			seen = new Set();
+		}
+		for (const name of await readdir(root, { recursive: true })) {
+			if (!name.endsWith(".jsonl")) continue;
+			const file = path.join(root, name);
+			const info = await stat(file).catch(() => undefined);
+			const offset = offsets.get(file) ?? 0;
+			if (!info || info.mtimeMs < midnight || info.size <= offset) continue;
+			const handle = await open(file, "r");
+			try {
+				const buffer = Buffer.alloc(info.size - offset);
+				const { bytesRead } = await handle.read(buffer, 0, buffer.length, offset);
+				const end = buffer.subarray(0, bytesRead).lastIndexOf(10) + 1; // Leave a half-written line for next time.
+				offsets.set(file, offset + end);
+				for (const line of buffer.toString("utf8", 0, end).split("\n")) {
+					if (!line.includes('"role":"assistant"')) continue;
+					let entry: { id?: string; timestamp?: string; message?: { role?: string; usage?: AssistantMessage["usage"] } };
+					try {
+						entry = JSON.parse(line);
+					} catch {
+						continue;
+					}
+					if (entry.message?.role !== "assistant" || Date.parse(entry.timestamp ?? "") < midnight) continue;
+					const key = `${entry.id} ${entry.timestamp}`;
+					if (seen.has(key)) continue;
+					seen.add(key);
+					total += entry.message.usage?.cost?.total ?? 0;
+				}
+			} finally {
+				await handle.close();
+			}
+		}
+		return total;
+	}
+
+	return () => (running ??= scan().finally(() => (running = undefined)));
 }

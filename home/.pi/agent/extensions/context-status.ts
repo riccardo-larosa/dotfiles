@@ -1,22 +1,28 @@
 /**
  * Context Status Extension
  *
- * Shows context-window usage on its own footer status line, so it stays
+ * Shows context-window usage on the footer's first line, so it stays
  * visible even on narrow terminals where the built-in stats line gets
  * truncated (context % is the last item there, so it's cut first).
  *
- * Renders e.g.:  ctx [█████░░░░░░░░░░] 34.2%  68.4k/200k
+ * Renders e.g.:  ctx [███░░░░░░░] 34%  68k/200k
  */
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 
-const BAR_WIDTH = 15;
+const BAR_WIDTH = 10;
 const STATUS_KEY = "context-status";
 
 function formatTokens(n: number): string {
 	if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
-	if (n >= 1_000) return `${(n / 1_000).toFixed(1)}k`;
+	if (n >= 1_000) return `${Math.round(n / 1_000)}k`;
 	return String(n);
+}
+
+/** Large windows use fixed token limits, because quality drops long before they are full. */
+function getColor(tokens: number, window: number): "success" | "warning" | "error" {
+	const [warning, error] = window >= 500_000 ? [250_000, 400_000] : [0.7 * window, 0.75 * window];
+	return tokens < warning ? "success" : tokens < error ? "warning" : "error";
 }
 
 function update(ctx: ExtensionContext): void {
@@ -42,8 +48,8 @@ function update(ctx: ExtensionContext): void {
 	const filled = Math.min(BAR_WIDTH, Math.round((percent / 100) * BAR_WIDTH));
 	const bar = "█".repeat(filled) + "░".repeat(BAR_WIDTH - filled);
 
-	const color = percent > 90 ? "error" : percent > 70 ? "warning" : "success";
-	const text = `${percent.toFixed(1)}%  ${formatTokens(usage.tokens)}/${formatTokens(window)}`;
+	const color = getColor(usage.tokens, window);
+	const text = `${Math.round(percent)}%  ${formatTokens(usage.tokens)}/${formatTokens(window)}`;
 
 	ctx.ui.setStatus(STATUS_KEY, `${theme.fg("dim", "ctx ")}${theme.fg(color, `[${bar}]`)} ${theme.fg("dim", text)}`);
 }

@@ -239,8 +239,9 @@ What `restore` does besides the plugins:
 | File | What it is |
 |-----------|------------|
 | `settings.json` | Packages, default and enabled models, theme, shell |
-| `extensions/context-status.ts` | Context-window bar on its own footer line |
-| `extensions/statusline-pi.ts` | Custom footer: dir, branch, context, tok/s, cost, tool count, idle time, model. Adapted from luongnv89/pi-extensions, see [`NOTICES.md`](NOTICES.md) |
+| `extensions/context-status.ts` | Context-window bar, on the footer's first line |
+| `extensions/account-status.ts` | Account behind the current provider, its plan usage (Claude and Codex logins), and whether it is a login or an API key, on the footer's second line. `/account-label <owner>` names an API key's owner. Labels stay in `~/.pi/agent/account-labels.json`, which is not tracked |
+| `extensions/statusline-pi.ts` | Custom two-line footer. Line 1, the session: dir, branch, unpushed commits, context, session cost, today's cost, tool count, idle time. Line 2, the model: model, tok/s, account, plan usage. Adapted from luongnv89/pi-extensions, see [`NOTICES.md`](NOTICES.md) |
 
 Extensions are linked one file at a time because `~/.pi/agent/extensions/` also holds `herdr-agent-state.ts`, which herdr generates and overwrites.
 
